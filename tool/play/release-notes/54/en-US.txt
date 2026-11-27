@@ -1,0 +1,2 @@
+• New subscribers can try any yearly plan free for 7 days, started right from choosing your circle's size. Cancel in Google Play before the trial ends and you won't be charged.
+• Signing in with a signer app (such as Amber) is now under "I have a Nostr account".

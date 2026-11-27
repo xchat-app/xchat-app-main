@@ -3,6 +3,7 @@ package com.oxchat.nostr.channel;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 
@@ -26,6 +27,10 @@ import io.flutter.plugin.common.MethodChannel;
  *
  * {@code get} answers {"referrer": "..."} or null when Play can't say (not
  * installed from Play, Play Store too old, service unavailable).
+ *
+ * {@code isTestLab} answers whether this is a Firebase Test Lab device, which
+ * is what Play's pre-launch report runs on: their robots tap through the app
+ * after every upload and must not count as users.
  */
 public class InstallReferrerChannel implements FlutterPlugin, MethodChannel.MethodCallHandler {
     private MethodChannel channel;
@@ -46,6 +51,15 @@ public class InstallReferrerChannel implements FlutterPlugin, MethodChannel.Meth
 
     @Override
     public void onMethodCall(@NonNull MethodCall call, @NonNull MethodChannel.Result result) {
+        if ("isTestLab".equals(call.method)) {
+            boolean testLab = false;
+            try {
+                testLab = "true".equals(Settings.System.getString(context.getContentResolver(), "firebase.test.lab"));
+            } catch (Throwable ignored) {
+            }
+            result.success(testLab);
+            return;
+        }
         if (!"get".equals(call.method)) {
             result.notImplemented();
             return;

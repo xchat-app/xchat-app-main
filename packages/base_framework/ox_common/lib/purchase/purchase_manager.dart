@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -8,6 +9,7 @@ import 'package:chatcore/chat-core.dart';
 import 'package:ox_common/log_util.dart';
 import 'package:ox_common/purchase/purchase_idempotency_manager.dart';
 import 'package:ox_common/purchase/subscription_product_prices.dart';
+import 'package:ox_common/purchase/subscription_trials.dart';
 import 'package:ox_common/purchase/subscription_platform.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 import 'package:ox_common/purchase/purchase_service.dart';
@@ -23,6 +25,7 @@ class PurchaseResult {
     this.isCanceled = false,
     this.isAlreadyRestored = false,
     this.isSubscriptionExpired = false,
+    this.errorCode,
   });
 
   /// Whether the purchase was successful (new delivery completed)
@@ -30,6 +33,10 @@ class PurchaseResult {
 
   /// Error message if purchase failed
   final String? errorMessage;
+
+  /// The store's own error code when it reported one (Play's billing
+  /// response code), for usage stats; never shown.
+  final String? errorCode;
 
   /// Payment verification result (available on success)
   final PaymentVerificationResult? verificationResult;
@@ -60,11 +67,12 @@ class PurchaseResult {
   }
 
   /// Create error result
-  factory PurchaseResult.error(String errorMessage) {
+  factory PurchaseResult.error(String errorMessage, {String? code}) {
     return PurchaseResult(
       success: false,
       errorMessage: errorMessage,
       isCanceled: false,
+      errorCode: code,
     );
   }
 
@@ -246,7 +254,7 @@ class PurchaseManager {
   /// On iOS each detail has logical id (e.g. loc1.level1.monthly); one-to-one mapping.
   /// On Android product+plan: store returns 2 details per product (same id), we group by id
   /// and assign by rawPrice: lower → .monthly, higher → .yearly.
-  Future<void> _fillProductPricesFromResponse(
+  static Future<void> _fillProductPricesFromResponse(
     List<ProductDetails> details,
     Map<String, String> idToPrice,
     Map<String, double> idToRawPrice,
@@ -266,7 +274,15 @@ class PurchaseManager {
     }
     for (final entry in byId.entries) {
       final id = entry.key;
-      final list = entry.value;
+      // The trial base plan is a copy of yearly that only exists to carry the
+      // free-trial offer; it never sets the price shown.
+      final list = entry.value.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
+      int? trialDays;
+      for (final d in entry.value) {
+        if (_getAndroidBasePlanId(d) == _trialBasePlanId) trialDays ??= _freeTrialDays(d);
+      }
+      SubscriptionTrials.instance.set('$id.yearly', trialDays);
+      if (list.isEmpty) continue;
       ProductDetails? monthlyDetail;
       ProductDetails? yearlyDetail;
       for (final d in list) {
@@ -286,7 +302,7 @@ class PurchaseManager {
     }
   }
 
-  void _addDetailToLogicalPriceMaps(
+  static void _addDetailToLogicalPriceMaps(
     String id,
     String price,
     double rawPrice,
@@ -314,20 +330,63 @@ class PurchaseManager {
 
   /// Picks the [ProductDetails] to pass to buy (so confirmation dialog shows correct plan/price).
   /// Prefer store base plan id (Android) to match monthly/yearly; fallback to rawPrice order if unavailable.
-  ProductDetails _productDetailsForPurchase(
+  static ProductDetails _productDetailsForPurchase(
     List<ProductDetails> details,
-    String productId,
-  ) {
+    String productId, {
+    bool useTrial = false,
+  }) {
     if (details.length == 1) return details.first;
     final wantYearly = productId.endsWith('.yearly');
+    // The free-trial offer, only when the paywall showed it and Play still
+    // offers it (it returns the offer only to eligible accounts). Its offer
+    // token is what makes Play start the trial.
+    if (wantYearly && useTrial) {
+      for (final d in details) {
+        if (_getAndroidBasePlanId(d) == _trialBasePlanId && _freeTrialDays(d) != null) return d;
+      }
+    }
+    final candidates = details.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
     final wantPlanId = wantYearly ? 'yearly' : 'monthly';
-    for (final d in details) {
+    for (final d in candidates) {
       final planId = _getAndroidBasePlanId(d);
       if (planId == wantPlanId) return d;
     }
-    final sorted = List<ProductDetails>.from(details)
+    final sorted = (candidates.isEmpty ? List<ProductDetails>.from(details) : candidates)
       ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
     return wantYearly ? sorted.last : sorted.first;
+  }
+
+  @visibleForTesting
+  static Future<void> debugFillPrices(
+    List<ProductDetails> details,
+    Map<String, String> idToPrice,
+    Map<String, double> idToRawPrice,
+  ) =>
+      _fillProductPricesFromResponse(details, idToPrice, idToRawPrice);
+
+  @visibleForTesting
+  static ProductDetails debugPickForPurchase(List<ProductDetails> details, String productId, {bool useTrial = false}) =>
+      _productDetailsForPurchase(details, productId, useTrial: useTrial);
+
+  /// Play base plan that carries the free trial (tool/play/create_trial.py).
+  /// Builds up to 52 match base plans `monthly`/`yearly` exactly, so they never
+  /// see it.
+  static const _trialBasePlanId = 'yearly-trial';
+
+  /// Length in days of [d]'s free first phase, when [d] is a trial offer.
+  static int? _freeTrialDays(ProductDetails d) {
+    if (d is! GooglePlayProductDetails) return null;
+    final idx = d.subscriptionIndex;
+    final offers = d.productDetails.subscriptionOfferDetails;
+    if (idx == null || offers == null || idx < 0 || idx >= offers.length) return null;
+    final offer = offers[idx];
+    if (offer.offerId == null || offer.pricingPhases.isEmpty) return null;
+    final first = offer.pricingPhases.first;
+    if (first.priceAmountMicros != 0) return null;
+    final m = RegExp(r'^P(\d+)([DWM])$').firstMatch(first.billingPeriod);
+    if (m == null) return null;
+    final n = int.parse(m.group(1)!);
+    return switch (m.group(2)) { 'W' => n * 7, 'M' => n * 30, _ => n };
   }
 
   /// Android: base plan id from [ProductDetails] when it is [GooglePlayProductDetails]. Null on iOS or when unavailable.
@@ -1018,7 +1077,7 @@ class PurchaseManager {
       }
 
       final errorMessage = purchaseDetails.error?.message ?? 'Purchase error';
-      session.completer!.complete(PurchaseResult.error(errorMessage));
+      session.completer!.complete(PurchaseResult.error(errorMessage, code: purchaseDetails.error?.code));
       if (productIdToClear != null) {
         _pendingPurchases.remove(productIdToClear);
         LogUtil.d(() => '[PurchaseManager] Purchase error handled, pending flag cleared for: $productIdToClear');
@@ -1178,7 +1237,9 @@ class PurchaseManager {
     return details.map((id, d) => MapEntry(id, d.price));
   }
 
-  Future<PurchaseResult> purchaseProduct(String productId) async {
+  /// [useTrial]: buy the yearly plan's free-trial offer if Play still offers
+  /// it to this account; the paywall passes true only when it showed the trial.
+  Future<PurchaseResult> purchaseProduct(String productId, {bool useTrial = false}) async {
     LogUtil.d(() => '[PurchaseManager] Starting purchase for product: $productId');
 
     if (_pendingPurchases[productId] == true) {
@@ -1240,6 +1301,7 @@ class PurchaseManager {
       final ProductDetails productDetails = _productDetailsForPurchase(
         productDetailResponse.productDetails,
         productId,
+        useTrial: useTrial,
       );
 
       final PurchaseParam purchaseParam = PurchaseParam(

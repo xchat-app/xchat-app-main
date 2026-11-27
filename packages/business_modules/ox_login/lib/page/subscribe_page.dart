@@ -14,6 +14,7 @@ import 'package:ox_common/purchase/subscription_period.dart';
 import 'package:ox_common/purchase/subscription_product_prices.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 import 'package:ox_common/purchase/subscription_tier.dart';
+import 'package:ox_common/purchase/subscription_trials.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/widgets/common_loading.dart';
 import 'package:ox_common/widgets/common_toast.dart';
@@ -66,6 +67,15 @@ class _SubscribePageState extends State<SubscribePage> {
   late final ValueNotifier<String?> _monthlyPrice =
       SubscriptionProductPrices.instance.getNotifier(_monthlyProductId);
 
+  /// Days of free trial Play offers this account on the yearly plan, or null
+  /// (not eligible, or no trial configured). Monthly never has one.
+  late final ValueNotifier<int?> _yearlyTrial =
+      SubscriptionTrials.instance.daysNotifier(_yearlyProductId);
+
+  int? get _trialDays => _selectedPeriod == SubscriptionPeriod.yearly ? _yearlyTrial.value : null;
+
+  late final Listenable _offerChanges = Listenable.merge([_yearlyPrice, _monthlyPrice, _yearlyTrial]);
+
   /// Yearly savings against twelve monthly payments, or null until both
   /// prices are known.
   int? get _yearlySavingsPercent {
@@ -92,6 +102,7 @@ class _SubscribePageState extends State<SubscribePage> {
   Map<String, Object> _planProps() => {
         'members': widget.selectedTier.maxUsers,
         'period': _selectedPeriod.name,
+        'trial': _trialDays != null,
       };
 
   @override
@@ -187,9 +198,10 @@ class _SubscribePageState extends State<SubscribePage> {
 
   Widget _buildPlans() {
     return ListenableBuilder(
-      listenable: Listenable.merge([_yearlyPrice, _monthlyPrice]),
+      listenable: _offerChanges,
       builder: (_, __) {
         final percent = _yearlySavingsPercent;
+        final trialDays = _yearlyTrial.value;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -199,9 +211,11 @@ class _SubscribePageState extends State<SubscribePage> {
                 label: Localized.text('ox_login.yearly'),
                 price: _yearlyPrice.value,
                 note: Localized.text('ox_login.billed_every_12_months'),
-                tag: percent != null
-                    ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
-                    : Localized.text('ox_login.save_label'),
+                tag: trialDays != null
+                    ? Localized.text('ox_login.trial_days_free').replaceAll('{days}', '$trialDays')
+                    : percent != null
+                        ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
+                        : Localized.text('ox_login.save_label'),
               ),
             ),
             SizedBox(width: 12.px),
@@ -334,29 +348,51 @@ class _SubscribePageState extends State<SubscribePage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CLText.bodySmall(
-            Platform.isIOS
-                ? Localized.text('ox_login.private_circle_pricing_disclaimer')
-                : Localized.text('ox_login.private_circle_pricing_disclaimer_android'),
-            colorToken: ColorToken.onSurfaceVariant,
-            textAlign: TextAlign.center,
-            maxLines: null,
+          ListenableBuilder(
+            listenable: _offerChanges,
+            builder: (_, __) {
+              final trialDays = _trialDays;
+              final yearlyPrice = _yearlyPrice.value;
+              // A trial must say how long it lasts, what it costs after, and
+              // how to avoid being charged.
+              final String disclaimer = trialDays != null && yearlyPrice != null
+                  ? Localized.text('ox_login.trial_then_price')
+                      .replaceAll('{days}', '$trialDays')
+                      .replaceAll('{price}', yearlyPrice)
+                  : Platform.isIOS
+                      ? Localized.text('ox_login.private_circle_pricing_disclaimer')
+                      : Localized.text('ox_login.private_circle_pricing_disclaimer_android');
+              return CLText.bodySmall(
+                disclaimer,
+                colorToken: ColorToken.onSurfaceVariant,
+                textAlign: TextAlign.center,
+                maxLines: null,
+              );
+            },
           ),
           SizedBox(height: 4.px),
           _buildTermsLinks(),
           SizedBox(height: 12.px),
-          ValueListenableBuilder<String?>(
-            valueListenable:
-                _selectedPeriod == SubscriptionPeriod.yearly ? _yearlyPrice : _monthlyPrice,
-            builder: (_, price, __) {
-              final per = _selectedPeriod == SubscriptionPeriod.yearly
+          ListenableBuilder(
+            listenable: _offerChanges,
+            builder: (_, __) {
+              final isYearly = _selectedPeriod == SubscriptionPeriod.yearly;
+              final price = isYearly ? _yearlyPrice.value : _monthlyPrice.value;
+              final per = isYearly
                   ? Localized.text('ox_login.per_year')
                   : Localized.text('ox_login.per_month');
               final subscribe = Localized.text('ox_login.subscribe');
+              final trialDays = _trialDays;
+              final String label;
+              if (_isProcessing) {
+                label = Localized.text('ox_usercenter.processing');
+              } else if (trialDays != null && price != null) {
+                label = Localized.text('ox_login.start_free_trial').replaceAll('{days}', '$trialDays');
+              } else {
+                label = price == null ? subscribe : '$subscribe · $price$per';
+              }
               return CLButton.filled(
-                text: _isProcessing
-                    ? Localized.text('ox_usercenter.processing')
-                    : (price == null ? subscribe : '$subscribe · $price$per'),
+                text: label,
                 onTap: _isProcessing ? null : _handlePay,
                 expanded: true,
                 height: 50.px,
@@ -416,11 +452,12 @@ class _SubscribePageState extends State<SubscribePage> {
 
   Future<void> _handlePay() async {
     final productId = _productIdFor(_selectedPeriod);
+    final useTrial = _trialDays != null;
     setState(() => _isProcessing = true);
     Analytics.instance.capture('purchase_started', _planProps());
 
     try {
-      final result = await PurchaseManager.instance.purchaseProduct(productId);
+      final result = await PurchaseManager.instance.purchaseProduct(productId, useTrial: useTrial);
       Analytics.instance.capture(result.success ? 'purchase_succeeded' : 'purchase_failed', {
         ..._planProps(),
         if (!result.success)
@@ -431,6 +468,7 @@ class _SubscribePageState extends State<SubscribePage> {
                   : result.isSubscriptionExpired
                       ? 'expired'
                       : 'error',
+        if (!result.success && result.errorCode != null) 'code': result.errorCode!,
       });
       if (!mounted) return;
 

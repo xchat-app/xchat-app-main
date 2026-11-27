@@ -24,7 +24,8 @@ import '../store_shots/store_shots_flag.dart';
 ///
 /// Off when the build has no `POSTHOG_API_KEY` (forks, local builds), when
 /// the user turns "Share anonymous usage data" off, while Tor is on (these
-/// requests would bypass it), and in Play screenshot mode.
+/// requests would bypass it), in Play screenshot mode, and on Firebase Test
+/// Lab devices (Play's pre-launch robots).
 class Analytics {
   Analytics._();
 
@@ -47,7 +48,9 @@ class Analytics {
   static const _referrerChannel = MethodChannel('com.oxchat.nostr/install_referrer');
 
   /// Whether this build can send anything at all.
-  bool get isAvailable => _apiKey.isNotEmpty && !kStoreShots;
+  bool get isAvailable => _apiKey.isNotEmpty && !kStoreShots && !_testLab;
+
+  bool _testLab = false;
 
   /// The user's choice; on unless they turned it off.
   final ValueNotifier<bool> enabled$ = ValueNotifier<bool>(true);
@@ -63,6 +66,11 @@ class Analytics {
   Future<void> start({required bool hasAccount}) async {
     if (!isAvailable || _ready) return;
     try {
+      if (await _isTestLab()) {
+        _testLab = true;
+        _pending.clear();
+        return;
+      }
       final cache = OXCacheManager.defaultOXCacheManager;
       enabled$.value = await cache.getForeverData(_enabledKey, defaultValue: true) == true;
       _torOn = await cache.getForeverData(_torKey, defaultValue: false) == true;
@@ -196,6 +204,15 @@ class Analytics {
       final value = params[key];
       if (value == null || value.isEmpty) continue;
       await Posthog().register('install_$key', value.length > 100 ? value.substring(0, 100) : value);
+    }
+  }
+
+  static Future<bool> _isTestLab() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _referrerChannel.invokeMethod<bool>('isTestLab') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 

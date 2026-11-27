@@ -1,2 +1,2 @@
-• Nova configuração: Configurações avançadas › Compartilhar dados de uso anônimos. Mostra até qual etapa do app as pessoas chegam, para corrigirmos onde elas travam. Nunca inclui suas mensagens, nomes, contatos ou chaves. Você pode desativar quando quiser, e nada é enviado enquanto o Tor estiver ativado.
+• Nova configuração: Configurações › Avançado › Compartilhar dados de uso anônimos. Mostra até qual etapa do app as pessoas chegam, para corrigirmos onde elas travam. Nunca inclui suas mensagens, nomes, contatos ou chaves. Você pode desativar quando quiser, e nada é enviado enquanto o Tor estiver ativado.
 • Os links da Política de Privacidade e dos Termos de Uso voltam a abrir as páginas certas.

@@ -1,2 +1,2 @@
-• New setting: Advanced settings › Share anonymous usage data. It tells us which steps of the app people reach, so we can fix where they get stuck. It never includes your messages, names, contacts or keys. You can turn it off at any time, and nothing is sent while Tor is on.
+• New setting: Settings › Advanced › Share anonymous usage data. It tells us which steps of the app people reach, so we can fix where they get stuck. It never includes your messages, names, contacts or keys. You can turn it off at any time, and nothing is sent while Tor is on.
 • The Privacy Policy and Terms of Use links open the right pages again.

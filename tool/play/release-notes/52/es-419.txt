@@ -1,2 +1,2 @@
-• Nuevo ajuste: Configuración avanzada › Compartir datos de uso anónimos. Nos indica hasta qué paso de la app llega la gente, para arreglar dónde se atasca. Nunca incluye tus mensajes, nombres, contactos ni claves. Puedes desactivarlo cuando quieras y no se envía nada mientras Tor esté activado.
+• Nuevo ajuste: Configuración › Avanzado › Compartir datos de uso anónimos. Nos indica hasta qué paso de la app llega la gente, para arreglar dónde se atasca. Nunca incluye tus mensajes, nombres, contactos ni claves. Puedes desactivarlo cuando quieras y no se envía nada mientras Tor esté activado.
 • Los enlaces a la Política de privacidad y a los Términos de uso vuelven a abrir las páginas correctas.

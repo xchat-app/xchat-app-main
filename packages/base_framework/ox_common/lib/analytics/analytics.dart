@@ -78,7 +78,8 @@ class Analytics {
         ..optOut = !_active
         ..debug = kDebugMode;
       await Posthog().setup(config);
-      await Posthog().register('build', kReleaseMode ? 'release' : 'debug');
+      // Not 'build': posthog-android reserves that key and drops it silently.
+      await Posthog().register('xchat_build', kReleaseMode ? 'release' : 'debug');
       _ready = true;
 
       await _registerInstallSource();

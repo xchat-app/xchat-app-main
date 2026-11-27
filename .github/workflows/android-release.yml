@@ -185,9 +185,20 @@ jobs:
           [ -n "$TURN_CREDENTIAL" ] || { echo "::error::TURN_CREDENTIAL secret is not set"; exit 1; }
           [ -n "$POSTHOG_API_KEY" ] || echo "::warning::POSTHOG_API_KEY secret is not set; this build sends no usage stats"
           # A wrong host (e.g. the *-assets.i.posthog.com one) loses every event
-          # without an error anywhere, so only the two capture hosts pass.
-          if [ -n "$POSTHOG_HOST" ] && ! printf '%s' "$POSTHOG_HOST" | grep -Eq '^https://(us|eu)\.i\.posthog\.com/?$'; then
-            echo "::error::POSTHOG_HOST must be https://us.i.posthog.com or https://eu.i.posthog.com"; exit 1
+          # without an error anywhere. Use the secret only if it is one of the
+          # two capture hosts; otherwise ask both regions which one knows the
+          # key (the flags endpoint answers 401 for a key from the other region).
+          if [ -n "$POSTHOG_API_KEY" ] && ! printf '%s' "$POSTHOG_HOST" | grep -Eq '^https://(us|eu)\.i\.posthog\.com/?$'; then
+            POSTHOG_HOST=""
+            for region in us eu; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -H 'Content-Type: application/json' \
+                -d "{\"api_key\":\"$POSTHOG_API_KEY\",\"distinct_id\":\"ci-region-probe\"}" \
+                "https://$region.i.posthog.com/flags/?v=2")
+              echo "PostHog $region: HTTP $code"
+              if [ "$code" = "200" ]; then POSTHOG_HOST="https://$region.i.posthog.com"; break; fi
+            done
+            [ -n "$POSTHOG_HOST" ] || { echo "::error::Neither PostHog region accepts POSTHOG_API_KEY"; exit 1; }
+            echo "::notice::POSTHOG_HOST secret is not a capture host; using the region that accepts the key: $POSTHOG_HOST"
           fi
           flutter --version
           flutter pub get

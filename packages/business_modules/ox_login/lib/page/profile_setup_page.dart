@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -342,6 +343,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       CommonToast.instance.show(context, errorMessage);
       return;
     }
+    Analytics.instance.capture('onboarding_profile_done');
     if (!mounted) return;
     OXNavigator.pushPage(
       context,

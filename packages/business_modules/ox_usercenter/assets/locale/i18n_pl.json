@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Włącz tę opcję, aby wyświetlić szczegóły informacji o wiadomości w interfejsie czatu.",
   "use_tor_network": "Używaj sieci Tor globalnie",
   "use_tor_network_description": "Przekieruj cały ruch sieciowy przez sieć Tor w celu zwiększenia prywatności. Może to spowolnić połączenie.",
+  "share_usage_data": "Udostępniaj anonimowe dane o użyciu",
+  "share_usage_data_description": "Pokazuje nam, do którego kroku w aplikacji docierają ludzie, żebyśmy mogli poprawić miejsca, w których się zatrzymują. Nigdy nie zawiera Twoich wiadomości, imion, kontaktów ani kluczy. Gdy Tor jest włączony, nic nie jest wysyłane.",
   "chat": "Czaty",
   "default_file_server_group": "Domyślny serwer",
   "default_file_server_group_subtitle": "Domyślny serwer plików",

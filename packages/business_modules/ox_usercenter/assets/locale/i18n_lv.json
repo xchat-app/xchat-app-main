@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Iespējojiet šo opciju, lai tērzēšanas saskarnē tiktu rādītas ziņojuma informācijas detaļas.",
   "use_tor_network": "Izmantot Tor tīklu globāli",
   "use_tor_network_description": "Novirziet visu tīkla satiksmi caur Tor tīklu, lai uzlabotu privātumu. Tas var palēnināt jūsu savienojumu.",
+  "share_usage_data": "Kopīgot anonīmus lietošanas datus",
+  "share_usage_data_description": "Parāda mums, līdz kuram lietotnes solim cilvēki nonāk, lai mēs varētu salabot vietas, kur viņi iestrēgst. Nekad neietver jūsu ziņas, vārdus, kontaktus vai atslēgas. Kamēr Tor ir ieslēgts, nekas netiek sūtīts.",
   "chat": "Tērzēšanas",
   "default_file_server_group": "Noklusējuma serveris",
   "default_file_server_group_subtitle": "Noklusējuma failu serveris",

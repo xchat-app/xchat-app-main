@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Luba see valik sõnumi infodetailide kuvamiseks vestlusliideses.",
   "use_tor_network": "Kasuta Tor-võrku globaalselt",
   "use_tor_network_description": "Marsruudi kogu võrguliiklust Tor-võrgu kaudu suurendatud privaatsuse saavutamiseks. See võib teie ühendust aeglustada.",
+  "share_usage_data": "Jaga anonüümseid kasutusandmeid",
+  "share_usage_data_description": "Näitab meile, milleni rakenduses inimesed jõuavad, et saaksime parandada kohti, kus nad takerduvad. Ei sisalda kunagi sinu sõnumeid, nimesid, kontakte ega võtmeid. Kui Tor on sees, ei saadeta midagi.",
   "chat": "Vestlused",
   "default_file_server_group": "Vaikimisi server",
   "default_file_server_group_subtitle": "Vaikimisi failiserver",

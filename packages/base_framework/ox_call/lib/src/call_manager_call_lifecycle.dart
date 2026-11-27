@@ -33,6 +33,7 @@ extension CallManagerCallLifecycle on CallManager {
       CallLogger.warning('Call permission denied, aborting call start');
       return;
     }
+    Analytics.instance.capture('call_started', {'type': callType == CallType.video ? 'video' : 'audio'});
 
     final sessionId = _generateSessionId();
     final currentPubkey = Account.sharedInstance.currentPubkey;

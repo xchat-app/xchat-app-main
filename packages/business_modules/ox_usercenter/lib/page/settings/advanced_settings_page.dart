@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/network/tor_network_helper.dart';
 import 'package:ox_localizable/ox_localizable.dart';
@@ -60,6 +61,8 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                 value$: useTorNetwork$,
                 onChanged: (value) async {
                   await AppConfigHelper.updateUseTorNetwork(value);
+                  // Usage stats would go around Tor, so they stop while it's on.
+                  await Analytics.instance.setTorOn(value);
                   if (value) {
                     TorNetworkHelper.initialize();
                   } else {
@@ -69,6 +72,20 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
               ),
             ],
           ),
+          if (Analytics.instance.isAvailable)
+            SectionListViewItem(
+              footer: Localized.text('ox_usercenter.share_usage_data_description'),
+              data: [
+                SwitcherItemModel(
+                  icon: ListViewIcon.data(CupertinoIcons.chart_bar),
+                  title: Localized.text('ox_usercenter.share_usage_data'),
+                  value$: Analytics.instance.enabled$,
+                  onChanged: (value) async {
+                    await Analytics.instance.setEnabled(value);
+                  },
+                ),
+              ],
+            ),
         ],
       ),
     );

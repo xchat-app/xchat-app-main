@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/navigator/navigator.dart';
@@ -436,6 +437,7 @@ class _CircleSelectionPageState extends State<CircleSelectionPage> {
   }
 
   Future<void> _onUseInvite() async {
+    Analytics.instance.capture('have_invite_tapped', {'from': 'circle_selection'});
     OXNavigator.pushPage(
       context,
       (context) => const FindPeoplePage(joinCircleMode: true),

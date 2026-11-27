@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:ui' as ui;
 import 'package:ox_common/login/account_path_manager.dart';
 
@@ -71,9 +72,14 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
   /// Data to display: initialized in didChangeDependencies (has context), replaced on regenerate.
   Future<_QrPageData?>? _qrPageDataFuture;
 
+  /// Usage stats for this page's buttons; `type` says whose invite it is
+  /// (a circle, or a person).
+  void _track(String event) => Analytics.instance.capture(event, {'from': 'invite_screen', 'type': widget.inviteType.name});
+
   @override
   void initState() {
     super.initState();
+    _track('invite_screen_opened');
     final user = Account.sharedInstance.me!;
     userName = user.name ?? user.shortEncodedPubkey;
 
@@ -514,6 +520,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
   }
 
   Future<void> _shareQRCodeImage() async {
+    _track('invite_qr_shared');
     try {
       OXLoading.show();
 
@@ -577,6 +584,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
               SizedBox(height: 16.px),
               GestureDetector(
                 onTap: () async {
+                  _track('invite_link_copied');
                   await Clipboard.setData(ClipboardData(text: inviteLink));
                   CommonToast.instance.show(context, Localized.text('ox_common.copied_to_clipboard'));
                 },
@@ -603,6 +611,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
             TextButton.icon(
               onPressed: () async {
                 Navigator.pop(context);
+                _track('invite_link_copied');
                 await Clipboard.setData(ClipboardData(text: inviteLink));
                 CommonToast.instance.show(context, Localized.text('ox_common.copied_to_clipboard'));
               },
@@ -612,6 +621,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
             TextButton.icon(
               onPressed: () async {
                 Navigator.pop(context);
+                _track('invite_link_shared');
                 await Share.share(
                   inviteLink,
                   subject: Localized.text('ox_usercenter.invite_to_chat'),
@@ -644,6 +654,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
               SizedBox(height: 16.px),
               GestureDetector(
                 onTap: () async {
+                  _track('invite_link_copied');
                   await Clipboard.setData(ClipboardData(text: inviteLink));
                   CommonToast.instance.show(context, Localized.text('ox_common.copied_to_clipboard'));
                 },
@@ -670,6 +681,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
             CupertinoDialogAction(
               onPressed: () async {
                 Navigator.pop(context);
+                _track('invite_link_copied');
                 await Clipboard.setData(ClipboardData(text: inviteLink));
                 CommonToast.instance.show(context, Localized.text('ox_common.copied_to_clipboard'));
               },
@@ -686,6 +698,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
               isDefaultAction: true,
               onPressed: () async {
                 Navigator.pop(context);
+                _track('invite_link_shared');
                 await Share.share(
                   inviteLink,
                   subject: Localized.text('ox_usercenter.invite_to_chat'),

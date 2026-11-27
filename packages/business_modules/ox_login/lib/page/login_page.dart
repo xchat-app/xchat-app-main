@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -288,10 +289,12 @@ class _LoginPageState extends State<LoginPage> {
   // ========== Event Handlers ==========
 
   void _quickStart() {
+    Analytics.instance.capture('onboarding_started');
     OXNavigator.pushPage(context, (context) => const ProfileSetupPage());
   }
 
   void _login() {
+    Analytics.instance.capture('sign_in_opened', {'method': 'key'});
     OXNavigator.pushPage(context, (context) => AccountKeyLoginPage());
   }
 
@@ -363,6 +366,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showSignerSelectionDialog() async {
+    Analytics.instance.capture('sign_in_opened', {'method': 'signer'});
     // Check which signers are installed
     final availableSigners = await _getAvailableSigners();
     

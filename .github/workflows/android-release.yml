@@ -177,11 +177,24 @@ jobs:
           # the app builds with STUN only and calls quietly fail behind
           # symmetric NAT, so refuse to build a release without it.
           TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
+          # Anonymous usage stats (ox_common/lib/analytics). XChat's own PostHog
+          # project, never a company one. Without the key the app sends nothing.
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
         run: |
           [ -n "$TURN_CREDENTIAL" ] || { echo "::error::TURN_CREDENTIAL secret is not set"; exit 1; }
+          [ -n "$POSTHOG_API_KEY" ] || echo "::warning::POSTHOG_API_KEY secret is not set; this build sends no usage stats"
+          # A wrong host (e.g. the *-assets.i.posthog.com one) loses every event
+          # without an error anywhere, so only the two capture hosts pass.
+          if [ -n "$POSTHOG_HOST" ] && ! printf '%s' "$POSTHOG_HOST" | grep -Eq '^https://(us|eu)\.i\.posthog\.com/?$'; then
+            echo "::error::POSTHOG_HOST must be https://us.i.posthog.com or https://eu.i.posthog.com"; exit 1
+          fi
           flutter --version
           flutter pub get
-          flutter build appbundle --release --dart-define=TURN_CREDENTIAL="$TURN_CREDENTIAL"
+          flutter build appbundle --release \
+            --dart-define=TURN_CREDENTIAL="$TURN_CREDENTIAL" \
+            --dart-define=POSTHOG_API_KEY="$POSTHOG_API_KEY" \
+            ${POSTHOG_HOST:+--dart-define=POSTHOG_HOST="$POSTHOG_HOST"}
 
       - name: Refuse new analyzer findings
         # Not a clean-tree check — the tree is not clean, and 3543 findings

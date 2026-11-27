@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Povolte tuto možnost pro zobrazení podrobností informací o zprávě v rozhraní chatu.",
   "use_tor_network": "Používat síť Tor globálně",
   "use_tor_network_description": "Směrujte veškerý síťový provoz přes síť Tor pro zvýšení soukromí. To může zpomalit vaše připojení.",
+  "share_usage_data": "Sdílet anonymní data o používání",
+  "share_usage_data_description": "Ukazuje nám, ke kterému kroku v aplikaci lidé dojdou, abychom mohli opravit místa, kde se zaseknou. Nikdy neobsahuje vaše zprávy, jména, kontakty ani klíče. Když je zapnutý Tor, nic se neodesílá.",
   "chat": "Chaty",
   "default_file_server_group": "Výchozí server",
   "default_file_server_group_subtitle": "Výchozí souborový server",

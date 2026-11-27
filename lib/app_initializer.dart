@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_chat/ox_chat.dart';
 import 'package:ox_chat_ui/ox_chat_ui.dart';
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/desktop/window_manager.dart';
 import 'package:ox_common/log_util.dart';
@@ -55,6 +56,10 @@ class AppInitializer {
           businessInitializer(),
         ]);
         await userInitializer();
+        // Not awaited: usage stats must never hold up the first screen.
+        Analytics.instance.start(
+          hasAccount: LoginManager.instance.currentState.account != null,
+        );
         if (kDebugMode) {
           getApplicationDocumentsDirectory().then((value) {
             LogUtil.d('[App start] Application Documents Path: $value');

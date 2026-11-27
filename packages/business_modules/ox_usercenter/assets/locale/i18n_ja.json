@@ -97,6 +97,8 @@
   "show_message_info_option_description": "このオプションを有効にすると、チャットインターフェースにメッセージ情報の詳細が表示されます。",
   "use_tor_network": "Torネットワークをグローバルに使用する",
   "use_tor_network_description": "すべてのネットワークトラフィックをTorネットワーク経由でルーティングし、プライバシーを強化します。これにより接続速度が低下する可能性があります。",
+  "share_usage_data": "匿名の利用データを共有",
+  "share_usage_data_description": "アプリのどこまで進んだかを知らせ、つまずく箇所の改善に役立てます。メッセージ、名前、連絡先、鍵は含まれません。Tor がオンの間は送信されません。",
   "chat": "チャット",
   "default_file_server_group": "デフォルトサーバー",
   "default_file_server_group_subtitle": "デフォルトファイルサーバー",

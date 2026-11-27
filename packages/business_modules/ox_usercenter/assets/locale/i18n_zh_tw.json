@@ -98,6 +98,8 @@
   "show_message_info_option_description": "啟用此選項可在聊天介面中顯示訊息資訊詳情。",
   "use_tor_network": "全域使用Tor網路",
   "use_tor_network_description": "透過 Tor 網路路由所有網路流量，以增強隱私。這可能會減慢您的連線速度。",
+  "share_usage_data": "分享匿名使用資料",
+  "share_usage_data_description": "讓我們知道大家用到了哪一步，好改進卡住的地方。不包含你的訊息、名字、聯絡人或金鑰。開啟 Tor 時不會傳送。",
   "chat": "聊天",
   "default_file_server_group": "預設伺服器",
   "default_file_server_group_subtitle": "預設檔案伺服器",

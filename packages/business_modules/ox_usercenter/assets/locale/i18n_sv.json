@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Aktivera detta alternativ för att visa meddelandeinformationsdetaljer i chattgränssnittet.",
   "use_tor_network": "Använd Tor-nätverket globalt",
   "use_tor_network_description": "Dirigera all nätverkstrafik genom Tor-nätverket för förbättrad integritet. Detta kan sakta ner din anslutning.",
+  "share_usage_data": "Dela anonym användningsdata",
+  "share_usage_data_description": "Visar oss hur långt i appen folk kommer, så att vi kan rätta till där de fastnar. Innehåller aldrig dina meddelanden, namn, kontakter eller nycklar. Inget skickas medan Tor är på.",
   "chat": "Chattar",
   "default_file_server_group": "Standardserver",
   "default_file_server_group_subtitle": "Standard filserver",

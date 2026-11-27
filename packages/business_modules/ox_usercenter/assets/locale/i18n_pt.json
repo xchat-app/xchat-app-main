@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Ative esta opção para mostrar detalhes de informações de mensagens na interface de chat.",
   "use_tor_network": "Usar a rede Tor globalmente",
   "use_tor_network_description": "Roteie todo o tráfego de rede através da rede Tor para melhorar a privacidade. Isso pode diminuir a velocidade da sua conexão.",
+  "share_usage_data": "Compartilhar dados de uso anônimos",
+  "share_usage_data_description": "Mostra até qual etapa do app as pessoas chegam, para corrigirmos onde elas travam. Nunca inclui suas mensagens, nomes, contatos ou chaves. Nada é enviado enquanto o Tor estiver ativado.",
   "chat": "Conversas",
   "default_file_server_group": "Servidor padrão",
   "default_file_server_group_subtitle": "Servidor de arquivos padrão",

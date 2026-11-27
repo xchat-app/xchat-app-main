@@ -89,6 +89,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- PostHog starts from Dart (ox_common/lib/analytics), only with a key
+             and only if the user hasn't turned usage data off. -->
+        <meta-data
+            android:name="com.posthog.posthog.AUTO_INIT"
+            android:value="false" />
 
         <activity
             android:name="com.oxchat.nostr.MainActivity"

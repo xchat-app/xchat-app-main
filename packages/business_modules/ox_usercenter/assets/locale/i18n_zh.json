@@ -101,6 +101,8 @@
   "show_message_info_option_description": "启用此选项可在聊天界面中显示消息信息详情。",
   "use_tor_network": "全局使用Tor网络",
   "use_tor_network_description": "通过 Tor 网络路由所有网络流量，以增强隐私。这可能会减慢您的连接速度。",
+  "share_usage_data": "分享匿名使用数据",
+  "share_usage_data_description": "告诉我们大家用到了哪一步，好改进卡住的地方。不包含你的消息、名字、联系人或密钥。开启 Tor 时不会发送。",
   "chat": "聊天",
   "default_file_server_group": "默认服务器",
   "default_file_server_group_subtitle": "默认文件服务器",

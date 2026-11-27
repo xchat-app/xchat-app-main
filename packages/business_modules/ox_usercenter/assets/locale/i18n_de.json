@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Aktivieren Sie diese Option, um Nachrichteninformationsdetails in der Chat-Oberfläche anzuzeigen.",
   "use_tor_network": "Tor-Netzwerk global verwenden",
   "use_tor_network_description": "Leiten Sie den gesamten Netzwerkverkehr über das Tor-Netzwerk für verbesserten Datenschutz weiter. Dies kann Ihre Verbindung verlangsamen.",
+  "share_usage_data": "Anonyme Nutzungsdaten teilen",
+  "share_usage_data_description": "Zeigt uns, bis zu welchem Schritt der App Menschen kommen, damit wir Hürden beheben können. Enthält nie deine Nachrichten, Namen, Kontakte oder Schlüssel. Solange Tor an ist, wird nichts gesendet.",
   "chat": "Chats",
   "default_file_server_group": "Standard-Server",
   "default_file_server_group_subtitle": "Standard-Dateiserver",

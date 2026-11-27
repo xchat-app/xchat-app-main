@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:chatcore/chat-core.dart';
 import 'package:nostr_core_dart/nostr.dart' show SignalingState, generate64RandomHexChars;
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_call/src/models/call_state.dart';
 import 'package:ox_call/src/models/call_error.dart';

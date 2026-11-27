@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:chatcore/chat-core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +36,12 @@ class _CircleActivatedPageState extends State<CircleActivatedPage> {
   late final Future<String> _inviteLink = _createInviteLink();
 
   Circle? get _circle => LoginManager.instance.currentCircle;
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.instance.capture('circle_ready_viewed', {'members': widget.maxUsers});
+  }
 
   /// Asks the relay for an invitation code and builds a link carrying both
   /// the code and the relay address; without them the recipient's app cannot
@@ -232,6 +239,7 @@ class _CircleActivatedPageState extends State<CircleActivatedPage> {
   }
 
   Future<void> _copy(String link) async {
+    Analytics.instance.capture('invite_link_copied', {'from': 'circle_ready'});
     await Clipboard.setData(ClipboardData(text: link));
     if (!mounted) return;
     CommonToast.instance.show(context, Localized.text('ox_common.copied_to_clipboard'));
@@ -240,6 +248,7 @@ class _CircleActivatedPageState extends State<CircleActivatedPage> {
   void _showQrCode() {
     final circle = _circle;
     if (circle == null) return;
+    Analytics.instance.capture('invite_qr_shown', {'from': 'circle_ready'});
     OXNavigator.pushPage(
       context,
       (context) => QRCodeDisplayPage(
@@ -250,6 +259,7 @@ class _CircleActivatedPageState extends State<CircleActivatedPage> {
   }
 
   Future<void> _shareInviteLink() async {
+    Analytics.instance.capture('invite_link_shared', {'from': 'circle_ready'});
     // iOS/iPad needs a non-zero sharePositionOrigin for the share sheet
     // popover. Measured before the await, while the button is laid out.
     Rect sharePositionOrigin;

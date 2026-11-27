@@ -53,6 +53,8 @@ dependencies:
   html: ^0.15.0
   flutter_slidable: ^4.0.0
   device_info_plus: ^11.3.0
+  # Anonymous usage stats (lib/analytics). Pinned: the 6.x line needs Flutter 3.41.
+  posthog_flutter: 5.60.3
   image_gallery_saver_plus:
     git:
       url: https://github.com/ArmanKT/image_gallery_saver_plus.git

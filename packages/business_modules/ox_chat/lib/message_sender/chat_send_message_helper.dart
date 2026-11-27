@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -48,6 +49,12 @@ class ChatSendMessageHelper {
 
       if (event == null) {
         return null;
+      }
+      if (sendingType == ChatSendingType.remote) {
+        Analytics.instance.messageSent(
+          kind: message.type.name,
+          group: session.hasMultipleUsers,
+        );
       }
 
       final sourceKey = jsonEncode(event);

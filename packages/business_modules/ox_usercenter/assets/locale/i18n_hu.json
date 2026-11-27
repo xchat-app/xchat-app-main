@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Engedélyezze ezt a beállítást az üzenetinformáció részleteinek megjelenítéséhez a csevegőfelületen.",
   "use_tor_network": "A Tor hálózat globális használata",
   "use_tor_network_description": "Irányítsa az összes hálózati forgalmat a Tor hálózaton keresztül a fokozott adatvédelem érdekében. Ez lelassíthatja a kapcsolatot.",
+  "share_usage_data": "Névtelen használati adatok megosztása",
+  "share_usage_data_description": "Megmutatja, hogy az emberek az alkalmazás melyik lépéséig jutnak el, így kijavíthatjuk, hol akadnak el. Soha nem tartalmazza az üzeneteidet, neveket, névjegyeket vagy kulcsokat. Amíg a Tor be van kapcsolva, semmi sem kerül elküldésre.",
   "chat": "Csevegések",
   "default_file_server_group": "Alapértelmezett szerver",
   "default_file_server_group_subtitle": "Alapértelmezett fájlszerver",

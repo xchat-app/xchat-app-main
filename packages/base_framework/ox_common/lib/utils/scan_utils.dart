@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:async';
 
 import 'package:chatcore/chat-core.dart';
@@ -127,6 +128,8 @@ extension ScanAnalysisHandlerEx on ScanUtils {
       final relayUrl = relay;
       final currentCircle = LoginManager.instance.currentCircle;
       final account = LoginManager.instance.currentState.account;
+      final inviteKind = (code != null && code.isNotEmpty) ? 'code' : 'legacy';
+      Analytics.instance.capture('invite_link_opened', {'kind': inviteKind, 'logged_in': account != null});
       
       if (account == null) {
         OXLoading.dismiss();
@@ -146,7 +149,10 @@ extension ScanAnalysisHandlerEx on ScanUtils {
         // *person* from another circle ("This user is from circle …").
         OXLoading.dismiss();
         final agreeJoin = await _showCircleInviteDialogFromScan(context);
-        if (agreeJoin != true) return;
+        if (agreeJoin != true) {
+          Analytics.instance.capture('invite_declined', {'kind': inviteKind});
+          return;
+        }
         OXLoading.show();
         try {
           // Get credentials for HTTP API call
@@ -185,6 +191,7 @@ extension ScanAnalysisHandlerEx on ScanUtils {
           if (targetCircle == null) {
             final failure = await LoginManager.instance.joinCircle(resultRelayUrl);
             if (failure != null) {
+              Analytics.instance.capture('invite_join_failed', {'kind': inviteKind});
               OXLoading.dismiss();
               CommonToast.instance.show(context, failure.message);
               return;
@@ -196,6 +203,7 @@ extension ScanAnalysisHandlerEx on ScanUtils {
             }
           }
           
+          Analytics.instance.capture('invite_joined', {'kind': inviteKind});
           OXLoading.dismiss();
           CommonToast.instance.show(context, Localized.text('ox_common.operation_success'));
           
@@ -203,6 +211,7 @@ extension ScanAnalysisHandlerEx on ScanUtils {
           await Future.delayed(Duration(milliseconds: 500));
           OXNavigator.popToRoot(context);
         } catch (e) {
+          Analytics.instance.capture('invite_join_failed', {'kind': inviteKind});
           OXLoading.dismiss();
           CommonToast.instance.show(context, e.toString());
         }
@@ -257,6 +266,7 @@ extension ScanAnalysisHandlerEx on ScanUtils {
       // Case 3: Circle doesn't exist in account, proceed with join circle logic
       final agreeJoin = await _showJoinCircleDialogFromScan(context, [relayUrl], pubkey ?? '');
       if (agreeJoin != true) {
+        Analytics.instance.capture('invite_declined', {'kind': inviteKind});
         return;
       }
 

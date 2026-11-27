@@ -117,6 +117,8 @@ dependencies {
   implementation 'fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.21.0'
   // Jackson for JSON serialization (matching nostr-java implementation)
   implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+  // Which Play link an install came from (InstallReferrerChannel).
+  implementation 'com.android.installreferrer:installreferrer:2.2'
   coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
 }
 

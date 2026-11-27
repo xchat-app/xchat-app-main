@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Sohbet arayüzünde mesaj bilgisi ayrıntılarını göstermek için bu seçeneği etkinleştirin.",
   "use_tor_network": "Tor ağını küresel olarak kullan",
   "use_tor_network_description": "Gelişmiş gizlilik için tüm ağ trafiğini Tor ağı üzerinden yönlendirin. Bu, bağlantınızı yavaşlatabilir.",
+  "share_usage_data": "Anonim kullanım verilerini paylaş",
+  "share_usage_data_description": "İnsanların uygulamada hangi adıma kadar geldiğini gösterir, böylece takıldıkları yerleri düzeltebiliriz. Mesajlarınızı, adları, kişileri veya anahtarları asla içermez. Tor açıkken hiçbir şey gönderilmez.",
   "chat": "Sohbetler",
   "default_file_server_group": "Varsayılan sunucu",
   "default_file_server_group_subtitle": "Varsayılan dosya sunucusu",

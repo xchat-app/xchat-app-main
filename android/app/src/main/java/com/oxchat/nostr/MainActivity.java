@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.oxchat.nostr.channel.AppPreferences;
+import com.oxchat.nostr.channel.InstallReferrerChannel;
 import com.oxchat.nostr.util.Constant;
 import com.oxchat.nostr.util.SharedPreUtils;
 import com.oxchat.nostr.util.Tools;
@@ -132,6 +133,7 @@ public class MainActivity extends FlutterFragmentActivity {
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         GeneratedPluginRegistrant.registerWith(flutterEngine);
         flutterEngine.getPlugins().add(new AppPreferences(true));
+        flutterEngine.getPlugins().add(new InstallReferrerChannel());
 
     }
 

@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'dart:io';
 
 import 'package:chatcore/chat-core.dart';
@@ -78,8 +79,20 @@ class _SubscribePageState extends State<SubscribePage> {
   @override
   void initState() {
     super.initState();
-    PurchaseManager.instance.refreshAllPrices();
+    // prices_loaded false: Play billing isn't available on this phone or in
+    // this country (Iran, Russia…), so nobody here can pay.
+    PurchaseManager.instance.refreshAllPrices().whenComplete(() {
+      Analytics.instance.capture('paywall_viewed', {
+        ..._planProps(),
+        'prices_loaded': _yearlyPrice.value != null || _monthlyPrice.value != null,
+      });
+    });
   }
+
+  Map<String, Object> _planProps() => {
+        'members': widget.selectedTier.maxUsers,
+        'period': _selectedPeriod.name,
+      };
 
   @override
   void dispose() {
@@ -404,9 +417,21 @@ class _SubscribePageState extends State<SubscribePage> {
   Future<void> _handlePay() async {
     final productId = _productIdFor(_selectedPeriod);
     setState(() => _isProcessing = true);
+    Analytics.instance.capture('purchase_started', _planProps());
 
     try {
       final result = await PurchaseManager.instance.purchaseProduct(productId);
+      Analytics.instance.capture(result.success ? 'purchase_succeeded' : 'purchase_failed', {
+        ..._planProps(),
+        if (!result.success)
+          'reason': result.isCanceled
+              ? 'canceled'
+              : result.isAlreadyRestored
+                  ? 'already_purchased'
+                  : result.isSubscriptionExpired
+                      ? 'expired'
+                      : 'error',
+      });
       if (!mounted) return;
 
       if (result.success) {
@@ -437,6 +462,7 @@ class _SubscribePageState extends State<SubscribePage> {
       CommonToast.instance.show(context, message);
     } catch (e, stack) {
       LogUtil.e(() => '[SubscribePage] purchase of "$productId" failed: $e\n$stack');
+      Analytics.instance.capture('purchase_failed', {..._planProps(), 'reason': 'exception'});
       await OXLoading.dismiss();
       if (!mounted) return;
       setState(() => _isProcessing = false);

@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Schakel deze optie in om berichtinformatiedetails weer te geven in de chatinterface.",
   "use_tor_network": "Tor-netwerk wereldwijd gebruiken",
   "use_tor_network_description": "Routeer al het netwerkverkeer via het Tor-netwerk voor verbeterde privacy. Dit kan uw verbinding vertragen.",
+  "share_usage_data": "Anonieme gebruiksgegevens delen",
+  "share_usage_data_description": "Laat ons zien tot welke stap in de app mensen komen, zodat we kunnen verbeteren waar ze vastlopen. Bevat nooit je berichten, namen, contacten of sleutels. Er wordt niets verstuurd zolang Tor aan staat.",
   "chat": "Chats",
   "default_file_server_group": "Standaardserver",
   "default_file_server_group_subtitle": "Standaard bestandsserver",

@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Bật tùy chọn này để hiển thị chi tiết thông tin tin nhắn trong giao diện trò chuyện.",
   "use_tor_network": "Sử dụng mạng Tor toàn cục",
   "use_tor_network_description": "Định tuyến tất cả lưu lượng mạng qua mạng Tor để tăng cường quyền riêng tư. Điều này có thể làm chậm kết nối của bạn.",
+  "share_usage_data": "Chia sẻ dữ liệu sử dụng ẩn danh",
+  "share_usage_data_description": "Cho chúng tôi biết mọi người dùng ứng dụng đến bước nào, để sửa những chỗ họ bị vướng. Không bao giờ chứa tin nhắn, tên, danh bạ hay khóa của bạn. Không gửi gì khi Tor đang bật.",
   "chat": "Trò chuyện",
   "default_file_server_group": "Máy chủ mặc định",
   "default_file_server_group_subtitle": "Máy chủ tệp mặc định",

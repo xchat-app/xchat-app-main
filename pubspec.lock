@@ -17,6 +17,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.4.1"
+  android_play_install_referrer:
+    dependency: transitive
+    description:
+      name: android_play_install_referrer
+      sha256: cba8387c1aaa35d2441159beebe5e9160901c44632d02d0579c6875756ecb798
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.4.0"
   animated_text_kit:
     dependency: transitive
     description:
@@ -1790,6 +1798,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.5.3"
+  posthog_flutter:
+    dependency: transitive
+    description:
+      name: posthog_flutter
+      sha256: "09cab606b1adcbf71a7001428af458d07eb5768efc5b1972ceb30e9881ce216c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.60.3"
   pretty_qr_code:
     dependency: transitive
     description:

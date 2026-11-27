@@ -1,3 +1,4 @@
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_chat/page/session/find_people_page.dart';
 import 'package:ox_common/component.dart';
@@ -45,6 +46,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   void initState() {
     super.initState();
     PurchaseManager.instance.refreshAllPrices();
+    Analytics.instance.capture('plan_size_viewed');
     _tiers = SubscriptionRegistry.instance.tiersForGroup(widget.subscriptionGroupId);
     _selectedTier = _tiers.isEmpty
         ? null
@@ -255,10 +257,13 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   Widget _buildInviteLink() {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => OXNavigator.pushPage(
-        context,
-        (context) => const FindPeoplePage(joinCircleMode: true),
-      ),
+      onTap: () {
+        Analytics.instance.capture('have_invite_tapped', {'from': 'plan_size'});
+        OXNavigator.pushPage(
+          context,
+          (context) => const FindPeoplePage(joinCircleMode: true),
+        );
+      },
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: 12.px),
         child: Row(
@@ -311,6 +316,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
 
   void _onContinue() {
     if (_selectedTier == null) return;
+    Analytics.instance.capture('plan_size_chosen', {'members': _selectedTier!.maxUsers});
     OXNavigator.pushPage(
       context,
       (context) => SubscribePage(

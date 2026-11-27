@@ -97,6 +97,8 @@
   "show_message_info_option_description": "Aktifkan opsi ini untuk menampilkan detail informasi pesan di antarmuka chat.",
   "use_tor_network": "Gunakan jaringan Tor secara global",
   "use_tor_network_description": "Arahkan semua lalu lintas jaringan melalui jaringan Tor untuk meningkatkan privasi. Ini mungkin memperlambat koneksi Anda.",
+  "share_usage_data": "Bagikan data penggunaan anonim",
+  "share_usage_data_description": "Memberi tahu kami sampai langkah mana orang menggunakan aplikasi, agar kami bisa memperbaiki bagian yang membuat mereka tersendat. Tidak pernah berisi pesan, nama, kontak, atau kunci Anda. Tidak ada yang dikirim selama Tor aktif.",
   "chat": "Obrolan",
   "default_file_server_group": "Server default",
   "default_file_server_group_subtitle": "Server file default",

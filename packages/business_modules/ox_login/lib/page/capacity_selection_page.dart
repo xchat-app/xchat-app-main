@@ -17,13 +17,14 @@ import '../component/onboarding_step_bar.dart';
 import '../controller/onboarding_controller.dart';
 import 'subscribe_page.dart';
 
-/// How many people the circle is for. Each size shows its monthly price, so
-/// the choice is made knowing what it costs rather than on the next page.
+/// How many people the circle is for. The sizes carry no prices; the price
+/// is shown once, for the chosen size, where it is paid.
 ///
 /// When Play offers this account a free trial, this page is also where it
-/// starts: each size shows the yearly price the trial turns into, the button
-/// starts the trial for the chosen size, and "Pay monthly instead" leads to
-/// [SubscribePage]. Without a trial it is a step before [SubscribePage].
+/// starts: the line above the button says what the chosen size costs once
+/// the trial ends, the button starts the trial, and "Pay monthly instead"
+/// leads to [SubscribePage]. Without a trial it is a step before
+/// [SubscribePage], which shows the prices.
 class CapacitySelectionPage extends StatefulWidget {
   const CapacitySelectionPage({
     super.key,
@@ -195,11 +196,6 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         title = '';
         desc = '';
     }
-    // With a trial, the yearly price it turns into; otherwise the monthly.
-    final withTrial = _trialDaysFor(tier) != null;
-    final price = withTrial
-        ? _price(tier, SubscriptionPeriod.yearly).value
-        : _price(tier, SubscriptionPeriod.monthly).value;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -252,22 +248,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
                     ],
                   ),
                 ),
-                SizedBox(width: 12.px),
-                if (price != null)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      CLText.titleMedium(
-                        price,
-                        colorToken: ColorToken.onSurface,
-                        isBold: true,
-                      ),
-                      CLText.labelSmall(
-                        Localized.text(withTrial ? 'ox_login.per_year' : 'ox_login.per_month'),
-                        colorToken: ColorToken.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
+
               ],
             ),
           ),

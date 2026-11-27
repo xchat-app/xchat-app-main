@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Talk to the Google Play Developer API without any third-party dependency.
 
-Two subcommands:
+Subcommands:
 
   next-version-code   print (highest versionCode Play knows about) + 1
   publish             upload an .aab and assign it to a track
+  promote             move a version code already in Play to another track
+  data-safety         replace the Data safety form with a CSV (tool/play/data_safety.csv)
 
 Credentials come from a service account JSON, given either as a path in
 PLAY_SERVICE_ACCOUNT_JSON_PATH or inline in PLAY_SERVICE_ACCOUNT_JSON.
@@ -179,7 +181,15 @@ def cmd_promote(args):
     release = {"status": args.status, "versionCodes": [str(args.version_code)]}
     if args.release_name:
         release["name"] = args.release_name
-    if args.notes:
+    if args.notes_dir:
+        # One <language>.txt per Play language code (en-US.txt, zh-CN.txt…), all
+        # in this one edit rather than a second edit per language.
+        release["releaseNotes"] = [
+            {"language": name[:-4],
+             "text": open(os.path.join(args.notes_dir, name), encoding="utf-8").read().strip()}
+            for name in sorted(os.listdir(args.notes_dir)) if name.endswith(".txt")
+        ]
+    elif args.notes:
         release["releaseNotes"] = [
             {"language": args.notes_language, "text": open(args.notes, encoding="utf-8").read()}
         ]
@@ -199,6 +209,22 @@ def cmd_promote(args):
     call(token, f"{API}/applications/{package}/edits/{edit}:commit", "POST")
     print(f"committed: versionCode {args.version_code} is live on {args.track}",
           file=sys.stderr)
+
+
+def cmd_data_safety(args):
+    """Replaces the whole Data safety form. The CSV is Play Console's export
+    format (header row byte-exact); unanswered rows are left blank. Play has no
+    read method for this form, so the file in the repo is the record of it."""
+    with open(args.csv, encoding="utf-8") as f:
+        labels = f.read()
+    if args.dry_run:
+        answered = [l for l in labels.splitlines()[1:] if l.split(",")[2:3] != [""]]
+        print(f"dry run: would send {len(answered)} answers", file=sys.stderr)
+        return
+    token = access_token(load_service_account())
+    call(token, f"{API}/applications/{args.package}/dataSafety",
+         method="POST", body={"safetyLabels": labels})
+    print("data safety form replaced; Play reviews it with the next release", file=sys.stderr)
 
 
 def main():
@@ -235,9 +261,15 @@ def main():
     promote.add_argument("--release-name")
     promote.add_argument("--notes", help="path to a release notes file")
     promote.add_argument("--notes-language", default="en-US")
+    promote.add_argument("--notes-dir", help="directory of <language>.txt release notes")
     promote.add_argument("--dry-run", action="store_true",
                          help="assign, then discard the edit instead of committing")
     promote.set_defaults(func=cmd_promote)
+
+    safety = sub.add_parser("data-safety", help="replace the Data safety form")
+    safety.add_argument("--csv", default="tool/play/data_safety.csv")
+    safety.add_argument("--dry-run", action="store_true")
+    safety.set_defaults(func=cmd_data_safety)
 
     args = parser.parse_args()
     args.func(args)

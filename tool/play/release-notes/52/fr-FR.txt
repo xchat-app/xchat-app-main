@@ -1,0 +1,2 @@
+• Nouveau réglage : Réglages avancés › Partager des données d'utilisation anonymes. Il nous indique jusqu'à quelle étape de l'app les gens arrivent, pour corriger là où ils bloquent. Il n'inclut jamais vos messages, noms, contacts ni clés. Vous pouvez le désactiver à tout moment, et rien n'est envoyé tant que Tor est activé.
+• Les liens vers la Politique de confidentialité et les Conditions d'utilisation ouvrent de nouveau les bonnes pages.

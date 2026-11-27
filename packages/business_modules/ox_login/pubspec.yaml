@@ -22,6 +22,8 @@ dependencies:
 
   chatcore:
     path: ../../0xchat-core
+  nostr_core_dart:
+    path: ../../nostr-dart
   ox_common:
     path: ../../base_framework/ox_common
   ox_module_service:

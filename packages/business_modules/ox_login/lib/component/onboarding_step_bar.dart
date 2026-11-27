@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
+import 'package:ox_common/purchase/subscription_trials.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_localizable/ox_localizable.dart';
 
@@ -15,10 +16,16 @@ class OnboardingStepBar extends StatelessWidget {
     super.key,
     required this.current,
     this.includesProfile = true,
+    this.includesSubscribe,
   });
 
   final OnboardingStep current;
   final bool includesProfile;
+
+  /// Whether a "subscribe" step follows the plan size. Null: only when Play
+  /// offers no free trial, since with one the trial starts on the plan-size
+  /// page. The subscribe page itself passes true.
+  final bool? includesSubscribe;
 
   static String _label(OnboardingStep step) {
     switch (step) {
@@ -35,8 +42,17 @@ class OnboardingStepBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (includesSubscribe != null) return _build(context, includesSubscribe!);
+    return ValueListenableBuilder<bool>(
+      valueListenable: SubscriptionTrials.instance.anyTrial$,
+      builder: (context, anyTrial, _) => _build(context, !anyTrial),
+    );
+  }
+
+  Widget _build(BuildContext context, bool includesSubscribe) {
     final steps = OnboardingStep.values
         .where((s) => includesProfile || s != OnboardingStep.profile)
+        .where((s) => includesSubscribe || s != OnboardingStep.subscribe)
         .toList();
     final currentIndex = steps.indexOf(current);
     final activeColor = ColorToken.xChat.of(context);

@@ -108,6 +108,7 @@
   "trial_days_free": "{days} TAGE GRATIS",
   "start_free_trial": "{days} Tage kostenlos testen",
   "trial_then_price": "{days} Tage kostenlos, danach {price}/Jahr. Kündige vor Ende des Tests in Google Play und es wird nichts berechnet; dein Kreis nimmt dann keine neuen Nachrichten mehr an.",
+  "pay_monthly_instead": "Stattdessen monatlich zahlen",
   "most_popular": "Am Beliebtesten",
   "max_users": "Max Benutzer",
   "storage": "Speicher",

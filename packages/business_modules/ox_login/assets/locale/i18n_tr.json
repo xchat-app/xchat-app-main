@@ -108,6 +108,7 @@
   "trial_days_free": "{days} GÜN ÜCRETSİZ",
   "start_free_trial": "{days} günlük ücretsiz denemeyi başlat",
   "trial_then_price": "{days} gün ücretsiz, ardından yıllık {price}. Deneme bitmeden Google Play'den iptal edersen ücret alınmaz; çemberin bundan sonra yeni mesaj kabul etmez.",
+  "pay_monthly_instead": "Bunun yerine aylık öde",
   "most_popular": "En Popüler",
   "max_users": "Maks Kullanıcı",
   "storage": "Depolama",

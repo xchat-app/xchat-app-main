@@ -14,6 +14,11 @@ class SubscriptionTrials {
 
   final Map<String, ValueNotifier<int?>> _days = {};
 
+  /// Whether Play offers this account a trial on any plan; the onboarding
+  /// step bar drops its "subscribe" step then (the trial starts a step
+  /// earlier).
+  final ValueNotifier<bool> anyTrial$ = ValueNotifier<bool>(false);
+
   ValueNotifier<int?> daysNotifier(String productId) =>
       _days.putIfAbsent(productId, () => ValueNotifier<int?>(null));
 
@@ -21,5 +26,6 @@ class SubscriptionTrials {
 
   void set(String productId, int? days) {
     daysNotifier(productId).value = days;
+    anyTrial$.value = _days.values.any((n) => n.value != null);
   }
 }

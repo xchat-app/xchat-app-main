@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:ox_common/login/login_models.dart';
 
@@ -15,6 +17,7 @@ import 'package:ox_localizable/ox_localizable.dart';
 import 'package:chatcore/chat-core.dart';
 
 // local
+import '../component/signer_login.dart';
 import '../controller/onboarding_controller.dart';
 import 'circle_selection_page.dart';
 import 'nostr_introduction_page.dart';
@@ -26,7 +29,7 @@ class AccountKeyLoginPage extends StatefulWidget {
   }
 }
 
-class _AccountKeyLoginPageState extends State<AccountKeyLoginPage> with LoginManagerObserver {
+class _AccountKeyLoginPageState extends State<AccountKeyLoginPage> with LoginManagerObserver, SignerLogin<AccountKeyLoginPage> {
   final OnboardingController _onboardingController = OnboardingController(isCreateNewAccount: false);
 
   TextEditingController _accountKeyEditingController = new TextEditingController();
@@ -68,6 +71,16 @@ class _AccountKeyLoginPageState extends State<AccountKeyLoginPage> with LoginMan
           padding: EdgeInsets.fromLTRB(30.px, 32.px, 30.px, 120.px), // bottom padding to avoid overlap with button
           children: [
             _buildKeyInputView(),
+            // A signer app on this phone (Amber…) instead of pasting a key.
+            if (Platform.isAndroid) ...[
+              SizedBox(height: 24.px),
+              CLButton.tonal(
+                text: Localized.text('ox_login.login_with_signer'),
+                onTap: _isLoggingIn ? null : showSignerSelectionDialog,
+                expanded: true,
+                height: 48.px,
+              ),
+            ],
           ]
         ),
         Positioned(

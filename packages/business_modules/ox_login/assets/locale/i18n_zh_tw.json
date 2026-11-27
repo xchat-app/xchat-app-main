@@ -84,6 +84,7 @@
   "trial_days_free": "免費 {days} 天",
   "start_free_trial": "開始 {days} 天免費試用",
   "trial_then_price": "前 {days} 天免費，之後每年 {price}。試用結束前在 Google Play 取消就不會扣款；取消後圈子將無法再傳新訊息。",
+  "pay_monthly_instead": "改為按月付款",
   "most_popular": "最受歡迎",
   "max_users": "最大使用者數",
   "storage": "儲存",

@@ -108,6 +108,7 @@
   "trial_days_free": "{days} DAGAR GRATIS",
   "start_free_trial": "Starta gratis provperiod på {days} dagar",
   "trial_then_price": "Gratis i {days} dagar, sedan {price}/år. Avsluta i Google Play innan provperioden tar slut så debiteras du inget; din cirkel tar då inte emot nya meddelanden.",
+  "pay_monthly_instead": "Betala månadsvis i stället",
   "most_popular": "Mest Populär",
   "max_users": "Max Användare",
   "storage": "Lagring",

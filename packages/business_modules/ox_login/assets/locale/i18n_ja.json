@@ -108,6 +108,7 @@
   "trial_days_free": "{days}日間無料",
   "start_free_trial": "{days}日間の無料トライアルを開始",
   "trial_then_price": "最初の{days}日間は無料、その後は年額{price}。トライアル終了前にGoogle Playで解約すれば請求されません。解約後、サークルでは新しいメッセージを送れなくなります。",
+  "pay_monthly_instead": "月払いにする",
   "most_popular": "最も人気",
   "max_users": "最大ユーザー数",
   "storage": "ストレージ",

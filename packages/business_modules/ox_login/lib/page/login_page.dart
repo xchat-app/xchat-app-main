@@ -9,7 +9,6 @@ import 'package:ox_common/component.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/utils/widget_tool.dart';
-import 'package:ox_common/widgets/common_image.dart';
 import 'package:ox_common/widgets/common_toast.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_localizable/ox_localizable.dart';
@@ -20,8 +19,6 @@ import 'package:ox_login/page/account_key_login_page.dart';
 import 'package:ox_login/page/apple_password_page.dart';
 import 'package:ox_login/page/profile_setup_page.dart';
 import 'package:ox_login/utils/apple_nostr_login_helper.dart';
-import 'package:nostr_core_dart/src/channel/core_method_channel.dart';
-import 'package:nostr_core_dart/src/signer/signer_config.dart';
 
 /// Set to true to show "Sign in with Apple" on iOS again.
 const bool kEnableAppleLogin = false;
@@ -69,8 +66,6 @@ class _LoginPageState extends State<LoginPage> {
             _buildExistingAccountButton().setPaddingOnly(bottom: 8.px),
             // Privacy policy and terms links
             _buildPrivacyAndTermsLinks().setPaddingOnly(bottom: 12.px),
-            // Signer login for Android
-            if(Platform.isAndroid) buildAmberLoginWidget(),
           ],
           ).setPadding(EdgeInsets.symmetric(horizontal: 24.px)),
         ),
@@ -246,46 +241,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget buildAmberLoginWidget() {
-    String text = Localized.text('ox_login.login_with_signer');
-    GestureTapCallback? onTap = _showSignerSelectionDialog;
-    String iconName = "icon_login_amber.png";
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: onTap,
-      child: Container(
-        height: 70.px,
-        child: Stack(
-          children: [
-            Positioned(
-              top: 24.px,
-              left: 0,
-              right: 0,
-              child: Container(
-                width: double.infinity,
-                height: 0.5.px,
-                color: Colors.white.withValues(alpha: 0.15),
-              ),
-            ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: CommonImage(
-                iconName: iconName,
-                width: 48.px,
-                height: 48.px,
-                package: 'ox_login',
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: CLText.labelSmall(text, customColor: Colors.white70),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ========== Event Handlers ==========
 
   void _quickStart() {
@@ -364,144 +319,4 @@ class _LoginPageState extends State<LoginPage> {
       CommonToast.instance.show(context, 'Failed to open terms of service: $e');
     }
   }
-
-  void _showSignerSelectionDialog() async {
-    Analytics.instance.capture('sign_in_opened', {'method': 'signer'});
-    // Check which signers are installed
-    final availableSigners = await _getAvailableSigners();
-    
-    if (availableSigners.isEmpty) {
-      // No signers installed, show error message
-      if (mounted) {
-        CommonToast.instance.show(context, Localized.text('ox_login.no_signer_installed'));
-      }
-      return;
-    }
-    
-    // Check if we should use the last used signer
-    final lastSigner = await _getLastUsedSigner();
-    if (lastSigner != null) {
-      final lastSignerAvailable = availableSigners.any((signer) => signer['key'] == lastSigner);
-      if (lastSignerAvailable) {
-        // Last used signer is still available, use it directly
-        _loginWithSelectedSigner(lastSigner);
-        return;
-      }
-    }
-    
-    if (availableSigners.length == 1) {
-      // Only one signer installed, use it directly
-      final signer = availableSigners.first;
-      _loginWithSelectedSigner(signer['key']!);
-      return;
-    }
-    
-    // Multiple signers available, show selection dialog
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(Localized.text('ox_login.select_signer')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: availableSigners.map((signer) {
-              return Column(
-                children: [
-                  _buildSignerOption(signer['key']!, signer['displayName']!, signer['packageName']!, signer['icon']!),
-                  if (signer != availableSigners.last) SizedBox(height: 12.px),
-                ],
-              );
-            }).toList(),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<List<Map<String, String>>> _getAvailableSigners() async {
-    final availableSigners = <Map<String, String>>[];
-    
-    // Get all signer configurations from SignerConfigs
-    final signerKeys = SignerConfigs.getAvailableSigners();
-    
-    // Check which signers are installed
-    for (final signerKey in signerKeys) {
-      try {
-        final config = SignerConfigs.getConfig(signerKey);
-        if (config != null) {
-          final isInstalled = await CoreMethodChannel.isAppInstalled(config.packageName);
-          if (isInstalled) {
-            availableSigners.add({
-              'key': signerKey,
-              'displayName': config.displayName,
-              'packageName': config.packageName,
-              'icon': config.iconName,
-            });
-          }
-        }
-      } catch (e) {
-        debugPrint('Error checking if $signerKey is installed: $e');
-      }
-    }
-    
-    return availableSigners;
-  }
-
-  Future<String?> _getLastUsedSigner() async {
-    try {
-      // Get current pubkey from LoginManager
-      final currentPubkey = LoginManager.instance.currentState.account?.pubkey;
-      if (currentPubkey == null) return null;
-      
-      // Get signer for this specific pubkey
-      return await LoginManager.instance.getSignerForPubkey(currentPubkey);
-    } catch (e) {
-      debugPrint('Error getting last used signer: $e');
-      return null;
-    }
-  }
-
-  Widget _buildSignerOption(String signerKey, String displayName, String packageName, String iconName) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero, // Remove default padding to align left
-      leading: Container(
-        width: 40.px,
-        height: 40.px,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: ColorToken.surfaceContainer.of(context),
-        ),
-        child: ClipOval(
-          child: CommonImage(
-            iconName: iconName,
-            width: 32.px,
-            height: 32.px,
-            package: 'ox_login',
-          ),
-        ),
-      ),
-      title: Text(displayName),
-      subtitle: Text(packageName),
-      onTap: () {
-        Navigator.of(context).pop();
-        _loginWithSelectedSigner(signerKey);
-      },
-    );
-  }
-
-  void _loginWithSelectedSigner(String signerKey) async {
-    try {
-      debugPrint('Starting login with signer: $signerKey');
-      
-      // Use LoginManager for signer login
-      final result = await LoginManager.instance.loginWithSigner(signerKey);
-      debugPrint('Signer login result: $result');
-    } catch (e) {
-      debugPrint('Signer login failed: $e');
-      if (mounted) {
-        CommonToast.instance.show(context, 'Login failed: ${e.toString()}');
-      }
-    }
-  }
-
 }

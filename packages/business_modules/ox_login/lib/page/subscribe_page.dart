@@ -1,13 +1,8 @@
 import 'package:ox_common/analytics/analytics.dart';
 import 'dart:io';
 
-import 'package:chatcore/chat-core.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
-import 'package:ox_common/log_util.dart';
-import 'package:ox_common/login/circle_service.dart';
-import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/purchase/purchase_manager.dart';
 import 'package:ox_common/purchase/subscription_period.dart';
@@ -19,11 +14,10 @@ import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/widgets/common_loading.dart';
 import 'package:ox_common/widgets/common_toast.dart';
 import 'package:ox_localizable/ox_localizable.dart';
-import 'package:ox_module_service/ox_module_service.dart';
 
+import '../component/circle_checkout.dart';
 import '../component/onboarding_step_bar.dart';
 import '../controller/onboarding_controller.dart';
-import 'circle_activated_page.dart';
 import 'circle_name_page.dart';
 
 /// Last step of buying a circle: how often to pay, what it includes, and the
@@ -36,7 +30,12 @@ class SubscribePage extends StatefulWidget {
     required this.selectedTier,
     required this.circleName,
     this.controller,
+    this.initialPeriod = SubscriptionPeriod.yearly,
   });
+
+  /// Which billing period starts selected ("Pay monthly instead" opens this
+  /// page on monthly).
+  final SubscriptionPeriod initialPeriod;
 
   final String subscriptionGroupId;
   final SubscriptionTier selectedTier;
@@ -50,7 +49,7 @@ class SubscribePage extends StatefulWidget {
 }
 
 class _SubscribePageState extends State<SubscribePage> {
-  SubscriptionPeriod _selectedPeriod = SubscriptionPeriod.yearly;
+  late SubscriptionPeriod _selectedPeriod = widget.initialPeriod;
   bool _isProcessing = false;
 
   String _productIdFor(SubscriptionPeriod period) => SubscriptionRegistry.instance.productIdFor(
@@ -137,6 +136,7 @@ class _SubscribePageState extends State<SubscribePage> {
           OnboardingStepBar(
             current: OnboardingStep.subscribe,
             includesProfile: widget.controller != null,
+            includesSubscribe: true,
           ),
           SizedBox(height: 28.px),
           CLText.titleLarge(
@@ -371,7 +371,7 @@ class _SubscribePageState extends State<SubscribePage> {
             },
           ),
           SizedBox(height: 4.px),
-          _buildTermsLinks(),
+          CircleCheckout.termsLinks(context),
           SizedBox(height: 12.px),
           ListenableBuilder(
             listenable: _offerChanges,
@@ -410,132 +410,19 @@ class _SubscribePageState extends State<SubscribePage> {
     );
   }
 
-  /// Privacy Policy and Terms of Use, which store review requires next to a
-  /// subscription. The sentence is a template so each language orders it.
-  Widget _buildTermsLinks() {
-    final linkColor = ColorToken.xChat.of(context);
-    final mutedColor = ColorToken.onSurfaceVariant.of(context);
-    final template = Localized.text('ox_login.checkout_agree_terms');
-    final links = [
-      _TermsLink('{privacy_policy}', Localized.text('ox_login.privacy_policy'), _openPrivacyPolicy),
-      _TermsLink('{terms_of_service}', Localized.text('ox_login.terms_of_service'), _openTermsOfService),
-    ]..sort((a, b) => template.indexOf(a.placeholder).compareTo(template.indexOf(b.placeholder)));
-
-    final spans = <InlineSpan>[];
-    var start = 0;
-    for (final link in links) {
-      final at = template.indexOf(link.placeholder, start);
-      if (at == -1) continue;
-      spans.add(TextSpan(text: template.substring(start, at)));
-      spans.add(TextSpan(
-        text: link.label,
-        style: TextStyle(color: linkColor, decoration: TextDecoration.underline),
-        recognizer: TapGestureRecognizer()..onTap = link.onTap,
-      ));
-      start = at + link.placeholder.length;
-    }
-    spans.add(TextSpan(text: template.substring(start)));
-
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(style: TextStyle(color: mutedColor, fontSize: 12.px), children: spans),
-    );
-  }
-
-  void _openPrivacyPolicy() => _openWeb('https://0xchat.com/protocols/xchat-privacy-policy.html');
-
-  void _openTermsOfService() => _openWeb('https://0xchat.com/protocols/xchat-terms-of-use.html');
-
-  void _openWeb(String url) {
-    OXModuleService.invoke('ox_common', 'gotoWebView', [context, url, null, null, null, null]);
-  }
-
   Future<void> _handlePay() async {
-    final productId = _productIdFor(_selectedPeriod);
-    final useTrial = _trialDays != null;
     setState(() => _isProcessing = true);
-    Analytics.instance.capture('purchase_started', _planProps());
-
-    try {
-      final result = await PurchaseManager.instance.purchaseProduct(productId, useTrial: useTrial);
-      Analytics.instance.capture(result.success ? 'purchase_succeeded' : 'purchase_failed', {
-        ..._planProps(),
-        if (!result.success)
-          'reason': result.isCanceled
-              ? 'canceled'
-              : result.isAlreadyRestored
-                  ? 'already_purchased'
-                  : result.isSubscriptionExpired
-                      ? 'expired'
-                      : 'error',
-        if (!result.success && result.errorCode != null) 'code': result.errorCode!,
-      });
-      if (!mounted) return;
-
-      if (result.success) {
-        OXLoading.show();
-        await _applyCircleName();
-        await _waitForProfile();
-        await OXLoading.dismiss();
-        if (!mounted) return;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        OXNavigator.pushPage(
-          context,
-          (context) => CircleActivatedPage(maxUsers: widget.selectedTier.maxUsers),
-        );
-        return;
-      }
-
-      setState(() => _isProcessing = false);
-      final String message;
-      if (result.isCanceled) {
-        message = result.errorMessage ?? Localized.text('ox_login.purchase_canceled');
-      } else if (result.isAlreadyRestored) {
-        message = Localized.text('ox_login.already_purchased');
-      } else if (result.isSubscriptionExpired) {
-        message = result.errorMessage ?? 'Subscription has expired. Please tap again to renew.';
-      } else {
-        message = result.errorMessage ?? 'Purchase failed. Please try again.';
-      }
-      CommonToast.instance.show(context, message);
-    } catch (e, stack) {
-      LogUtil.e(() => '[SubscribePage] purchase of "$productId" failed: $e\n$stack');
-      Analytics.instance.capture('purchase_failed', {..._planProps(), 'reason': 'exception'});
-      await OXLoading.dismiss();
-      if (!mounted) return;
-      setState(() => _isProcessing = false);
-      CommonToast.instance.show(context, 'Failed to initiate purchase. Please try again.');
-    }
-  }
-
-  /// The purchase joins the new circle under a name made from its relay
-  /// address. Give it the one chosen at the start. If that fails the default
-  /// stays, and it can still be renamed in the circle's settings.
-  Future<void> _applyCircleName() async {
-    final circle = LoginManager.instance.currentCircle;
-    final name = widget.circleName;
-    if (circle == null || circle.name == name) return;
-    try {
-      if (CircleApi.isPaidRelay(circle.relayUrl)) {
-        await CircleMemberService.sharedInstance.updateTenant(name: name);
-      }
-      await CircleService.updateCircleName(circle.id, name);
-    } catch (e) {
-      LogUtil.e(() => '[SubscribePage] naming the new circle "$name" failed: $e');
-    }
-  }
-
-  /// A new account's name goes out once its first circle connects
-  /// ([OnboardingController.profilePublished]). Leaving before then would
-  /// drop the controller with it, and the account would join as an npub.
-  Future<void> _waitForProfile() async {
-    final controller = widget.controller;
-    if (controller == null) return;
-    try {
-      await controller.profilePublished.timeout(const Duration(seconds: 30));
-    } catch (e) {
-      LogUtil.e(() => '[SubscribePage] publishing the new account\'s profile failed: $e');
-    }
+    final bought = await CircleCheckout.buy(
+      context,
+      groupId: widget.subscriptionGroupId,
+      tier: widget.selectedTier,
+      period: _selectedPeriod,
+      circleName: widget.circleName,
+      useTrial: _trialDays != null,
+      from: 'paywall',
+      controller: widget.controller,
+    );
+    if (!bought && mounted) setState(() => _isProcessing = false);
   }
 
   Future<void> _restorePurchases() async {
@@ -570,12 +457,4 @@ class _SubscribePageState extends State<SubscribePage> {
       CommonToast.instance.show(context, 'Failed to restore purchases: $e');
     }
   }
-}
-
-class _TermsLink {
-  _TermsLink(this.placeholder, this.label, this.onTap);
-
-  final String placeholder;
-  final String label;
-  final VoidCallback onTap;
 }

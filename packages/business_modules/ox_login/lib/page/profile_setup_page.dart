@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
+import 'package:ox_common/purchase/purchase_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/ox_common.dart';
 import 'package:ox_common/utils/adapt.dart';
@@ -59,6 +60,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   @override
   void initState() {
     super.initState();
+    // Whether Play offers a trial decides how many steps the bar shows; ask
+    // now (no sign-in needed) so it is right from this first page.
+    PurchaseManager.instance.refreshAllPrices();
     _nameController.text = [widget.initialFirstName, widget.initialLastName]
         .where((part) => part != null && part.trim().isNotEmpty)
         .join(' ');

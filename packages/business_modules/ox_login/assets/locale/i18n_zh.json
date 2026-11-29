@@ -92,7 +92,6 @@
   "trial_days_free": "免费 {days} 天",
   "start_free_trial": "开始 {days} 天免费试用",
   "trial_then_price": "前 {days} 天免费，之后每年 {price}。试用结束前在 Google Play 取消就不会扣费；取消后圈子将不能再发新消息。",
-  "trial_then_price_monthly": "前 {days} 天免费，之后每月 {price}。试用结束前在 Google Play 取消就不会扣费；取消后圈子将不能再发新消息。",
   "pay_monthly_instead": "改为按月付",
   "most_popular": "最受欢迎",
   "max_users": "最大用户数",

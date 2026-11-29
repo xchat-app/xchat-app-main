@@ -33,20 +33,6 @@ List<ProductDetails> _level2({bool eligibleForTrial = true}) {
       offerIdToken: 'token-yearly-trial-base',
       pricingPhases: [phase('P1Y', r'$59.99', 59990000)],
     ),
-    if (eligibleForTrial)
-      SubscriptionOfferDetailsWrapper(
-        basePlanId: 'monthly-trial',
-        offerId: 'free-7d',
-        offerTags: const ['trial'],
-        offerIdToken: 'token-monthly-trial',
-        pricingPhases: [phase('P7D', 'Free', 0), phase('P1M', r'$5.99', 5990000)],
-      ),
-    SubscriptionOfferDetailsWrapper(
-      basePlanId: 'monthly-trial',
-      offerTags: const ['trial'],
-      offerIdToken: 'token-monthly-trial-base',
-      pricingPhases: [phase('P1M', r'$5.99', 5990000)],
-    ),
     SubscriptionOfferDetailsWrapper(
       basePlanId: 'monthly',
       offerTags: const [],
@@ -81,27 +67,22 @@ void main() {
     expect(price['loc1.level2.monthly'], r'$5.99');
     expect(raw['loc1.level2.yearly'], 59.99);
     expect(SubscriptionTrials.instance.days('loc1.level2.yearly'), 7);
-    expect(SubscriptionTrials.instance.days('loc1.level2.monthly'), 7);
   });
 
   test('no trial offer from Play means no trial shown', () async {
     await PurchaseManager.debugFillPrices(_level2(eligibleForTrial: false), {}, {});
     expect(SubscriptionTrials.instance.days('loc1.level2.yearly'), isNull);
-    expect(SubscriptionTrials.instance.days('loc1.level2.monthly'), isNull);
   });
 
   test('buys the trial offer only when asked', () {
     expect(_token(PurchaseManager.debugPickForPurchase(_level2(), 'loc1.level2.yearly', useTrial: true)), 'token-trial');
     expect(_token(PurchaseManager.debugPickForPurchase(_level2(), 'loc1.level2.yearly')), 'token-yearly');
-    expect(_token(PurchaseManager.debugPickForPurchase(_level2(), 'loc1.level2.monthly', useTrial: true)), 'token-monthly-trial');
-    expect(_token(PurchaseManager.debugPickForPurchase(_level2(), 'loc1.level2.monthly')), 'token-monthly');
+    expect(_token(PurchaseManager.debugPickForPurchase(_level2(), 'loc1.level2.monthly', useTrial: true)), 'token-monthly');
   });
 
   test('asking for the trial when Play no longer offers it buys plain yearly', () {
     final pick = PurchaseManager.debugPickForPurchase(_level2(eligibleForTrial: false), 'loc1.level2.yearly', useTrial: true);
     expect(_token(pick), 'token-yearly');
-    final monthly = PurchaseManager.debugPickForPurchase(_level2(eligibleForTrial: false), 'loc1.level2.monthly', useTrial: true);
-    expect(_token(monthly), 'token-monthly');
   });
 
   test('builds up to 52 ignore the trial base plan', () {
@@ -120,17 +101,5 @@ void main() {
     final bought = list.firstWhere((d) => plan(d) == 'yearly');
     expect(shown!.price, r'$59.99');
     expect(_token(bought), 'token-yearly');
-  });
-
-  test('53 and 54 ignore the monthly trial base plan', () {
-    // Their rule: drop `yearly-trial`, then the exact base plan id.
-    String? plan(ProductDetails d) {
-      final g = d as GooglePlayProductDetails;
-      return g.productDetails.subscriptionOfferDetails![g.subscriptionIndex!].basePlanId;
-    }
-
-    final list = _level2().where((d) => plan(d) != 'yearly-trial').toList();
-    expect(list.where((d) => plan(d) == 'monthly').single.price, r'$5.99');
-    expect(_token(list.firstWhere((d) => plan(d) == 'monthly')), 'token-monthly');
   });
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set up the 7-day free trial on Google Play (yearly: release 53; monthly: 55).
+"""Set up the 7-day free trial on Google Play (release 53).
 
 For each of the six subscriptions (loc1/loc2 x level1/2/3) this adds:
 
@@ -7,10 +7,6 @@ For each of the six subscriptions (loc1/loc2 x level1/2/3) this adds:
                             same billing period, not legacy-compatible
   offer      free-7d        on yearly-trial: one free 7-day phase, only for
                             people who never had any XChat subscription
-
-and with `--base monthly` the same for `monthly` (`monthly-trial`). Builds
-up to 54 only know `yearly-trial`; they pick `monthly`/`yearly` by exact base
-plan id, so `monthly-trial` is invisible to them too.
 
 Why a second base plan instead of an offer on `yearly`: the billing plugin
 turns every offer into its own ProductDetails priced by its first phase, and
@@ -20,8 +16,8 @@ builds up to 52 take the *last* `yearly` entry for the price they show and the
 `yearly` exactly, so `yearly-trial` is invisible to them; 53 picks it when Play
 returns the free offer (i.e. the user is eligible) and falls back to `yearly`.
 
-Prices on a trial base plan must follow its plan: a price change to one needs
-the same change to the other (tool/play/regional_prices.py does all of them).
+Prices on yearly-trial must follow `yearly`: a price change to one needs the
+same change to the other.
 
   PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py            # show what would change
   PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py --apply    # create, still inactive
@@ -42,7 +38,7 @@ import play_publish as p  # noqa: E402
 
 PACKAGE = "com.oxchat.lite"
 PRODUCTS = [f"loc{l}.level{t}" for l in (1, 2) for t in (1, 2, 3)]
-BASE = "yearly"  # --base
+BASE = "yearly"
 TRIAL_BASE = "yearly-trial"
 OFFER = "free-7d"
 REGIONS_VERSION = "2026/01"  # older versions reject ARS prices
@@ -88,10 +84,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="create the base plans and offers (inactive)")
     ap.add_argument("--activate", action="store_true", help="activate the base plans and offers")
-    ap.add_argument("--base", choices=["yearly", "monthly"], default="yearly")
     args = ap.parse_args()
-    global BASE, TRIAL_BASE
-    BASE, TRIAL_BASE = args.base, f"{args.base}-trial"
     token = p.access_token(p.load_service_account())
     rv = urllib.parse.quote(REGIONS_VERSION, safe="")
 

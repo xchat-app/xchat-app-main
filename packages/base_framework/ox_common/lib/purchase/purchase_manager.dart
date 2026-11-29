@@ -175,13 +175,6 @@ class PurchaseManager {
   /// Debouncing map to prevent duplicate purchases
   final Map<String, bool> _pendingPurchases = {};
 
-  /// True while a purchase the user just made in this app is being verified
-  /// with the relay: Play has taken it, the circle is being set up. Leaving
-  /// the checkout page then must not report it as canceled (a real trial in
-  /// 54 was shown as canceled that way); pages block going back meanwhile.
-  final ValueNotifier<bool> verifying = ValueNotifier<bool>(false);
-  int _verifyRun = 0;
-
   /// Active routing session (purchase or restore)
   _PurchaseSession? _activeSession;
 
@@ -281,16 +274,14 @@ class PurchaseManager {
     }
     for (final entry in byId.entries) {
       final id = entry.key;
-      // The trial base plans are copies of yearly and monthly that only exist
-      // to carry the free-trial offer; they never set the price shown.
-      final list = entry.value.where((d) => !_isTrialPlan(d)).toList();
-      for (final period in const ['yearly', 'monthly']) {
-        int? trialDays;
-        for (final d in entry.value) {
-          if (_getAndroidBasePlanId(d) == _trialPlanFor(period)) trialDays ??= _freeTrialDays(d);
-        }
-        SubscriptionTrials.instance.set('$id.$period', trialDays);
+      // The trial base plan is a copy of yearly that only exists to carry the
+      // free-trial offer; it never sets the price shown.
+      final list = entry.value.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
+      int? trialDays;
+      for (final d in entry.value) {
+        if (_getAndroidBasePlanId(d) == _trialBasePlanId) trialDays ??= _freeTrialDays(d);
       }
+      SubscriptionTrials.instance.set('$id.yearly', trialDays);
       if (list.isEmpty) continue;
       ProductDetails? monthlyDetail;
       ProductDetails? yearlyDetail;
@@ -346,16 +337,16 @@ class PurchaseManager {
   }) {
     if (details.length == 1) return details.first;
     final wantYearly = productId.endsWith('.yearly');
-    final wantPlanId = wantYearly ? 'yearly' : 'monthly';
-    // The free-trial offer, only when the page showed it and Play still
+    // The free-trial offer, only when the paywall showed it and Play still
     // offers it (it returns the offer only to eligible accounts). Its offer
     // token is what makes Play start the trial.
-    if (useTrial) {
+    if (wantYearly && useTrial) {
       for (final d in details) {
-        if (_getAndroidBasePlanId(d) == _trialPlanFor(wantPlanId) && _freeTrialDays(d) != null) return d;
+        if (_getAndroidBasePlanId(d) == _trialBasePlanId && _freeTrialDays(d) != null) return d;
       }
     }
-    final candidates = details.where((d) => !_isTrialPlan(d)).toList();
+    final candidates = details.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
+    final wantPlanId = wantYearly ? 'yearly' : 'monthly';
     for (final d in candidates) {
       final planId = _getAndroidBasePlanId(d);
       if (planId == wantPlanId) return d;
@@ -377,12 +368,10 @@ class PurchaseManager {
   static ProductDetails debugPickForPurchase(List<ProductDetails> details, String productId, {bool useTrial = false}) =>
       _productDetailsForPurchase(details, productId, useTrial: useTrial);
 
-  /// Play base plans that carry the free trial (tool/play/create_trial.py):
-  /// `yearly-trial` since 53, `monthly-trial` since 55. Older builds match
-  /// base plans `monthly`/`yearly` exactly, so they never see them.
-  static String _trialPlanFor(String period) => '$period-trial';
-
-  static bool _isTrialPlan(ProductDetails d) => _getAndroidBasePlanId(d)?.endsWith('-trial') ?? false;
+  /// Play base plan that carries the free trial (tool/play/create_trial.py).
+  /// Builds up to 52 match base plans `monthly`/`yearly` exactly, so they never
+  /// see it.
+  static const _trialBasePlanId = 'yearly-trial';
 
   /// Length in days of [d]'s free first phase, when [d] is a trial offer.
   static int? _freeTrialDays(ProductDetails d) {
@@ -830,26 +819,6 @@ class PurchaseManager {
       PurchaseDetails purchaseDetails,
       String transactionId,
       ) async {
-    final ownPurchase = _activeSession?.type == _SessionType.purchase;
-    final run = ++_verifyRun;
-    if (ownPurchase) {
-      verifying.value = true;
-      // Never keep someone on the page longer than this if the relay hangs.
-      Future.delayed(const Duration(seconds: 60), () {
-        if (_verifyRun == run) verifying.value = false;
-      });
-    }
-    try {
-      await _verifyPurchased(purchaseDetails, transactionId);
-    } finally {
-      if (ownPurchase && _verifyRun == run) verifying.value = false;
-    }
-  }
-
-  Future<void> _verifyPurchased(
-      PurchaseDetails purchaseDetails,
-      String transactionId,
-      ) async {
     LogUtil.d(() => '''
       [PurchaseManager] Processing purchased:
       - productID: ${purchaseDetails.productID}
@@ -1194,8 +1163,6 @@ class PurchaseManager {
   /// "Purchase already in progress". On Android, dismissing the native dialog
   /// does not send any stream event, so pending state can stick without this.
   void clearPendingPurchase(String productId) {
-    // Already paid, only the relay's answer is missing: let it finish.
-    if (verifying.value && _activeSession?.productIds.contains(productId) == true) return;
     if (_pendingPurchases.remove(productId) != true) return;
     final session = _activeSession;
     if (session != null &&
@@ -1270,8 +1237,8 @@ class PurchaseManager {
     return details.map((id, d) => MapEntry(id, d.price));
   }
 
-  /// [useTrial]: buy the plan's free-trial offer if Play still offers it to
-  /// this account; pages pass true only when they showed the trial.
+  /// [useTrial]: buy the yearly plan's free-trial offer if Play still offers
+  /// it to this account; the paywall passes true only when it showed the trial.
   Future<PurchaseResult> purchaseProduct(String productId, {bool useTrial = false}) async {
     LogUtil.d(() => '[PurchaseManager] Starting purchase for product: $productId');
 

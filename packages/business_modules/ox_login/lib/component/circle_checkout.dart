@@ -48,21 +48,8 @@ class CircleCheckout {
     };
     Analytics.instance.capture('purchase_started', props);
 
-    // Between Play closing its sheet and the relay confirming, say that
-    // something is happening (the page also blocks going back then).
-    void onVerifying() {
-      if (PurchaseManager.instance.verifying.value) OXLoading.show();
-    }
-
-    PurchaseManager.instance.verifying.addListener(onVerifying);
     try {
-      final PurchaseResult result;
-      try {
-        result = await PurchaseManager.instance.purchaseProduct(productId, useTrial: useTrial);
-      } finally {
-        PurchaseManager.instance.verifying.removeListener(onVerifying);
-      }
-      if (!result.success) await OXLoading.dismiss();
+      final result = await PurchaseManager.instance.purchaseProduct(productId, useTrial: useTrial);
       Analytics.instance.capture(result.success ? 'purchase_succeeded' : 'purchase_failed', {
         ...props,
         if (!result.success)

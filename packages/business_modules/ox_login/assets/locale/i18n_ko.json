@@ -108,7 +108,6 @@
   "trial_days_free": "{days}일 무료",
   "start_free_trial": "{days}일 무료 체험 시작",
   "trial_then_price": "처음 {days}일은 무료, 이후 연 {price}입니다. 체험이 끝나기 전에 Google Play에서 해지하면 요금이 청구되지 않으며, 해지 후에는 서클에 새 메시지를 보낼 수 없습니다.",
-  "trial_then_price_monthly": "처음 {days}일은 무료, 이후 월 {price}입니다. 체험이 끝나기 전에 Google Play에서 해지하면 요금이 청구되지 않으며, 해지 후에는 서클에 새 메시지를 보낼 수 없습니다.",
   "pay_monthly_instead": "월 결제로 하기",
   "most_popular": "가장 인기",
   "max_users": "최대 사용자",

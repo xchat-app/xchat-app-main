@@ -108,6 +108,7 @@
   "trial_days_free": "{days} DAGE GRATIS",
   "start_free_trial": "Start gratis prøveperiode på {days} dage",
   "trial_then_price": "Gratis i {days} dage, derefter {price}/år. Opsig i Google Play før prøveperioden slutter, så bliver du ikke opkrævet; din cirkel modtager så ikke nye beskeder.",
+  "trial_then_price_monthly": "Gratis i {days} dage, derefter {price}/måned. Opsig i Google Play før prøveperioden slutter, så bliver du ikke opkrævet; din cirkel modtager så ikke nye beskeder.",
   "pay_monthly_instead": "Betal månedligt i stedet",
   "most_popular": "Mest Populær",
   "max_users": "Max Brugere",

@@ -116,6 +116,7 @@
   "trial_days_free": "{days} DAYS FREE",
   "start_free_trial": "Start {days}-day free trial",
   "trial_then_price": "Free for {days} days, then {price}/year. Cancel in Google Play before the trial ends and you won't be charged; your circle then stops taking new messages.",
+  "trial_then_price_monthly": "Free for {days} days, then {price}/month. Cancel in Google Play before the trial ends and you won't be charged; your circle then stops taking new messages.",
   "pay_monthly_instead": "Pay monthly instead",
   "most_popular": "Most Popular",
   "max_users": "Max Users",

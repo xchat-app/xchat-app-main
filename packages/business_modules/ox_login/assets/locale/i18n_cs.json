@@ -108,6 +108,7 @@
   "trial_days_free": "{days} DNÍ ZDARMA",
   "start_free_trial": "Začít {days}denní zkušební verzi zdarma",
   "trial_then_price": "{days} dní zdarma, poté {price}/rok. Zrušte v Google Play před koncem zkušební doby a nic se nestrhne; váš kruh pak přestane přijímat nové zprávy.",
+  "trial_then_price_monthly": "{days} dní zdarma, poté {price}/měsíc. Zrušte v Google Play před koncem zkušební doby a nic se nestrhne; váš kruh pak přestane přijímat nové zprávy.",
   "pay_monthly_instead": "Platit raději měsíčně",
   "most_popular": "Nejpopulárnější",
   "max_users": "Max Uživatelů",

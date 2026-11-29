@@ -108,6 +108,7 @@
   "trial_days_free": "{days} GÜN PULSUZ",
   "start_free_trial": "{days} günlük pulsuz sınağa başla",
   "trial_then_price": "{days} gün pulsuz, sonra ildə {price}. Sınaq bitməzdən əvvəl Google Play-də ləğv etsəniz, ödəniş tutulmayacaq; bundan sonra dairəniz yeni mesaj qəbul etməyəcək.",
+  "trial_then_price_monthly": "{days} gün pulsuz, sonra ayda {price}. Sınaq bitməzdən əvvəl Google Play-də ləğv etsəniz, ödəniş tutulmayacaq; bundan sonra dairəniz yeni mesaj qəbul etməyəcək.",
   "pay_monthly_instead": "Əvəzinə aylıq ödə",
   "most_popular": "Ən Populyar",
   "max_users": "Maks İstifadəçi",

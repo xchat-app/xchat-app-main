@@ -108,6 +108,7 @@
   "trial_days_free": "MIỄN PHÍ {days} NGÀY",
   "start_free_trial": "Bắt đầu dùng thử miễn phí {days} ngày",
   "trial_then_price": "Miễn phí {days} ngày, sau đó {price}/năm. Hủy trên Google Play trước khi hết thời gian dùng thử thì bạn sẽ không bị tính phí; khi đó vòng tròn của bạn sẽ không nhận tin nhắn mới nữa.",
+  "trial_then_price_monthly": "Miễn phí {days} ngày, sau đó {price}/tháng. Hủy trên Google Play trước khi hết thời gian dùng thử thì bạn sẽ không bị tính phí; khi đó vòng tròn của bạn sẽ không nhận tin nhắn mới nữa.",
   "pay_monthly_instead": "Thanh toán theo tháng",
   "most_popular": "Phổ biến nhất",
   "max_users": "Tối đa Người dùng",

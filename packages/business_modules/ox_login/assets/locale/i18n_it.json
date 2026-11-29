@@ -108,6 +108,7 @@
   "trial_days_free": "{days} GIORNI GRATIS",
   "start_free_trial": "Inizia la prova gratuita di {days} giorni",
   "trial_then_price": "Gratis per {days} giorni, poi {price}/anno. Annulla su Google Play prima della fine della prova e non ti verrà addebitato nulla; il tuo cerchio smetterà poi di accettare nuovi messaggi.",
+  "trial_then_price_monthly": "Gratis per {days} giorni, poi {price}/mese. Annulla su Google Play prima della fine della prova e non ti verrà addebitato nulla; il tuo cerchio smetterà poi di accettare nuovi messaggi.",
   "pay_monthly_instead": "Paga mensilmente",
   "most_popular": "Più Popolare",
   "max_users": "Utenti Massimi",

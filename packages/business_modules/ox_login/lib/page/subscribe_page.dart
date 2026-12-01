@@ -115,10 +115,15 @@ class _SubscribePageState extends State<SubscribePage> {
 
   @override
   Widget build(BuildContext context) {
-    return CLScaffold(
-      appBar: CLAppBar(),
-      body: _buildBody(),
-      bottomWidget: _buildBottom(),
+    // See CapacitySelectionPage.build: no leaving while the payment is verified.
+    return ValueListenableBuilder<bool>(
+      valueListenable: PurchaseManager.instance.verifying,
+      builder: (_, verifying, child) => PopScope(canPop: !verifying, child: child!),
+      child: CLScaffold(
+        appBar: CLAppBar(),
+        body: _buildBody(),
+        bottomWidget: _buildBottom(),
+      ),
     );
   }
 

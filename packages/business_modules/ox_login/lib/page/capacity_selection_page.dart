@@ -101,10 +101,16 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return CLScaffold(
-      appBar: CLAppBar(),
-      body: _buildBody(),
-      bottomWidget: _buildBottom(),
+    // No leaving while a payment is being verified: Play has taken it, and
+    // leaving here used to report the trial as canceled.
+    return ValueListenableBuilder<bool>(
+      valueListenable: PurchaseManager.instance.verifying,
+      builder: (_, verifying, child) => PopScope(canPop: !verifying, child: child!),
+      child: CLScaffold(
+        appBar: CLAppBar(),
+        body: _buildBody(),
+        bottomWidget: _buildBottom(),
+      ),
     );
   }
 

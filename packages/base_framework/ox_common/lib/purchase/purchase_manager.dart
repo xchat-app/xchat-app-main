@@ -175,6 +175,14 @@ class PurchaseManager {
   /// Debouncing map to prevent duplicate purchases
   final Map<String, bool> _pendingPurchases = {};
 
+  /// True while a purchase the user just made in this app is being verified
+  /// with the relay: Play has taken it, the circle is being set up. Leaving
+  /// the checkout page then must not report it as canceled (two real trials,
+  /// 2026-11-27 and 12-01, were shown as canceled that way after a back press
+  /// within a second of Play's sheet closing); pages block going back meanwhile.
+  final ValueNotifier<bool> verifying = ValueNotifier<bool>(false);
+  int _verifyRun = 0;
+
   /// Active routing session (purchase or restore)
   _PurchaseSession? _activeSession;
 
@@ -789,11 +797,11 @@ class PurchaseManager {
         break;
       case PurchaseStatus.purchased:
         LogUtil.d(() => '[PurchaseManager] Handling purchased status');
-        await _handlePurchased(purchaseDetails, transactionId);
+        await _whileVerifying(() => _handlePurchased(purchaseDetails, transactionId));
         break;
       case PurchaseStatus.restored:
         LogUtil.d(() => '[PurchaseManager] Handling restored status');
-        await _handleRestored(purchaseDetails, transactionId);
+        await _whileVerifying(() => _handleRestored(purchaseDetails, transactionId));
         break;
       case PurchaseStatus.error:
         LogUtil.d(() => '[PurchaseManager] Handling error status');
@@ -806,6 +814,25 @@ class PurchaseManager {
     }
     
     LogUtil.d(() => '[PurchaseManager] _processRoutedPurchase completed');
+  }
+
+  /// Runs [verify] with [verifying] set when it answers this app's own
+  /// purchase session (not a restore).
+  Future<void> _whileVerifying(Future<void> Function() verify) async {
+    final ownPurchase = _activeSession?.type == _SessionType.purchase;
+    final run = ++_verifyRun;
+    if (ownPurchase) {
+      verifying.value = true;
+      // Never keep someone on the page longer than this if the relay hangs.
+      Future.delayed(const Duration(seconds: 60), () {
+        if (_verifyRun == run) verifying.value = false;
+      });
+    }
+    try {
+      await verify();
+    } finally {
+      if (ownPurchase && _verifyRun == run) verifying.value = false;
+    }
   }
 
   void _onPending(PurchaseDetails purchaseDetails) {
@@ -1163,6 +1190,8 @@ class PurchaseManager {
   /// "Purchase already in progress". On Android, dismissing the native dialog
   /// does not send any stream event, so pending state can stick without this.
   void clearPendingPurchase(String productId) {
+    // Already paid, only the relay's answer is missing: let it finish.
+    if (verifying.value && _activeSession?.productIds.contains(productId) == true) return;
     if (_pendingPurchases.remove(productId) != true) return;
     final session = _activeSession;
     if (session != null &&

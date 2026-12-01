@@ -338,20 +338,31 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     );
   }
 
+  /// Set from a tap on Next until the next page is open. A second tap (or the
+  /// keyboard's done right after the button) used to log in twice and push
+  /// the circle-name page twice.
+  bool _submitting = false;
+
   void _onNextTap() async {
-    OXLoading.show();
-    final result = await _onboardingController.invokeLoginAction();
-    final errorMessage = result.errorMessage;
-    OXLoading.dismiss();
-    if (errorMessage != null && errorMessage.isNotEmpty) {
-      CommonToast.instance.show(context, errorMessage);
-      return;
+    if (_submitting) return;
+    _submitting = true;
+    try {
+      OXLoading.show();
+      final result = await _onboardingController.invokeLoginAction();
+      final errorMessage = result.errorMessage;
+      OXLoading.dismiss();
+      if (!mounted) return;
+      if (errorMessage != null && errorMessage.isNotEmpty) {
+        CommonToast.instance.show(context, errorMessage);
+        return;
+      }
+      Analytics.instance.capture('onboarding_profile_done');
+      await OXNavigator.pushPage(
+        context,
+        (context) => CircleNamePage(controller: _onboardingController),
+      );
+    } finally {
+      _submitting = false;
     }
-    Analytics.instance.capture('onboarding_profile_done');
-    if (!mounted) return;
-    OXNavigator.pushPage(
-      context,
-      (context) => CircleNamePage(controller: _onboardingController),
-    );
   }
 }

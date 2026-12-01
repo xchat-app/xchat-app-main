@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:ox_common/log_util.dart';
 import 'package:chatcore/chat-core.dart';
+import 'package:nostr_core_dart/nostr.dart' show Keychain;
 import 'package:ox_common/login/account_models.dart';
 import 'package:ox_common/login/circle_repository.dart';
 import 'package:ox_common/login/login_manager.dart';
@@ -299,17 +301,38 @@ class PurchaseService {
     if (account == null) {
       throw Exception('User not logged in');
     }
-    
-    final privkey = AccountHelperEx.getPrivateKey(
-      account.encryptedPrivKey,
-      account.defaultPassword,
-    );
-    
-    if (privkey.isEmpty) {
-      throw Exception('Private key not available');
+
+    // The key this session logged in with first, like every other signed
+    // request (AccountCredentialsUtils, circle login). Only this one read the
+    // stored copy, and on 2026-12-01 that copy was encrypted under another
+    // password: the relay rejected the signature and a paid trial got no
+    // circle.
+    final inMemory = account.privateKey;
+    final candidates = [
+      if (inMemory != null && inMemory.isNotEmpty) inMemory,
+      if (account.encryptedPrivKey.isNotEmpty)
+        AccountHelperEx.getPrivateKey(account.encryptedPrivKey, account.defaultPassword),
+    ];
+    final privkey = signingKeyFor(account.pubkey, candidates);
+    if (privkey == null) {
+      throw Exception(candidates.isEmpty
+          ? 'Private key not available'
+          : 'Private key does not match the account');
     }
-    
     return (pubkey: account.pubkey, privkey: privkey);
+  }
+
+  /// The first of [candidates] whose public key is [pubkey], or null.
+  @visibleForTesting
+  static String? signingKeyFor(String pubkey, List<String> candidates) {
+    for (final privkey in candidates) {
+      try {
+        if (Keychain.getPublicKey(privkey).toLowerCase() == pubkey.toLowerCase()) return privkey;
+      } catch (_) {
+        // Not a usable key; try the next one.
+      }
+    }
+    return null;
   }
 
   /// Verify payment with server

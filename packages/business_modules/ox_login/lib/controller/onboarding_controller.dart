@@ -56,7 +56,24 @@ class OnboardingController with LoginManagerObserver {
   final Completer<void> _profilePublished = Completer<void>();
   bool _isPublishingProfile = false;
 
-  Future<OnboardingResult> invokeLoginAction() async {
+  /// The login a first call started, shared by calls made before it ends.
+  /// A double tap on the profile page used to log the same new key in twice
+  /// at once (42 of 485 profiles 2026-11-27..12-01); each run encrypted the
+  /// key under its own password and the stored pair could end up mismatched.
+  Future<OnboardingResult>? _loginInFlight;
+
+  Future<OnboardingResult> invokeLoginAction() {
+    final inFlight = _loginInFlight;
+    if (inFlight != null) return inFlight;
+    final run = _invokeLoginAction();
+    _loginInFlight = run;
+    run.whenComplete(() {
+      if (identical(_loginInFlight, run)) _loginInFlight = null;
+    }).ignore();
+    return run;
+  }
+
+  Future<OnboardingResult> _invokeLoginAction() async {
     if (LoginManager.instance.currentState.account != null) return OnboardingResult.success();
     final action = loginAction ?? () {
       return LoginManager.instance.loginWithPrivateKey(

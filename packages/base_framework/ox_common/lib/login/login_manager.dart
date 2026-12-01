@@ -478,11 +478,17 @@ extension LoginManagerAccount on LoginManager {
 
       // 3. Save account info to DB.
       // Run encryptedPrivKey update only if still the same account and DB still open (not logged out).
+      // Same object, not just the same pubkey: two logins of one new key at
+      // once each make their own password, and the key encrypted under one
+      // stored next to the other decrypts to a wrong key (AES-ECB, no check),
+      // so every request it signs is rejected.
       _saveAccount(account).then((_) async {
         final current = currentState.account;
         if (encryptedPrivKey == null || current == null || account == null) return;
-        if (current.pubkey != account.pubkey || !account.db.isOpen) return;
-        updateEncryptedPrivKey(await encryptedPrivKey);
+        if (!identical(current, account) || !account.db.isOpen) return;
+        final encrypted = await encryptedPrivKey;
+        if (!identical(currentState.account, account)) return;
+        updateEncryptedPrivKey(encrypted);
       });
       // 4. Update login state
       updateStateAccount(account);

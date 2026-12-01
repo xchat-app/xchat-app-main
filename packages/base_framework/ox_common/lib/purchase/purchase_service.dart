@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:ox_common/log_util.dart';
 import 'package:chatcore/chat-core.dart';
-import 'package:nostr_core_dart/nostr.dart' show Keychain;
 import 'package:ox_common/login/account_models.dart';
 import 'package:ox_common/login/circle_repository.dart';
 import 'package:ox_common/login/login_manager.dart';
@@ -327,7 +326,7 @@ class PurchaseService {
   static String? signingKeyFor(String pubkey, List<String> candidates) {
     for (final privkey in candidates) {
       try {
-        if (Keychain.getPublicKey(privkey).toLowerCase() == pubkey.toLowerCase()) return privkey;
+        if (Account.getPublicKey(privkey).toLowerCase() == pubkey.toLowerCase()) return privkey;
       } catch (_) {
         // Not a usable key; try the next one.
       }

@@ -1,0 +1,2 @@
+• Fixed: a free trial or subscription that went through could show as canceled if you went back while it was being confirmed.
+• Fixed: tapping Next twice while creating your account could stop a purchase from being confirmed.

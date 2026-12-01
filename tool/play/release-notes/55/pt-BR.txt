@@ -1,0 +1,2 @@
+• Corrigido: um teste grátis ou assinatura concluída podia aparecer como cancelada se você voltasse enquanto ela era confirmada.
+• Corrigido: tocar duas vezes em "Próximo" ao criar sua conta podia impedir a confirmação da compra.

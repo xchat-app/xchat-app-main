@@ -1,0 +1,2 @@
+• Corregido: una prueba gratuita o suscripción que sí se completó podía aparecer como cancelada si volvías atrás mientras se confirmaba.
+• Corregido: tocar dos veces «Siguiente» al crear tu cuenta podía impedir que se confirmara la compra.

@@ -1,0 +1,2 @@
+• Correction : un essai gratuit ou un abonnement bien souscrit pouvait s'afficher comme annulé si vous reveniez en arrière pendant sa confirmation.
+• Correction : appuyer deux fois sur « Suivant » en créant votre compte pouvait empêcher la confirmation de l'achat.

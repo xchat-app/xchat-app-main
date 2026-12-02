@@ -27,6 +27,11 @@ class CallPageController {
     isConnected$.value = _session.state == CallState.connected;
     // A video call is held at arm's length, a voice call at the ear.
     isSpeakerOn$.value = _session.isVideo;
+    // The screenshot call is pushed already connected, so no state change
+    // starts the timer; show a call that has been going for a while.
+    if (kStoreShots && isConnected$.value) {
+      duration$.value = const Duration(minutes: 4, seconds: 27);
+    }
     _initialize();
   }
 
@@ -82,13 +87,14 @@ class CallPageController {
 
     // Init: start ringtone. An incoming call that arrives off screen rings
     // through its notification instead.
-    if (!isIncoming ||
-        (CallNotifications.isAppOnScreen && !CallService.instance.isAnswerRequestedFor(_session))) {
+    if (!kStoreShots &&
+        (!isIncoming ||
+            (CallNotifications.isAppOnScreen && !CallService.instance.isAnswerRequestedFor(_session)))) {
       PromptToneManager.sharedInstance.playCalling();
     }
 
-    // Start auto-hide timer for video calls
-    if (isVideoCall) {
+    // Start auto-hide timer for video calls. The screenshot keeps the controls.
+    if (isVideoCall && !kStoreShots) {
       _startAutoHideTimer();
     }
 

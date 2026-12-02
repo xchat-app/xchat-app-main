@@ -16,7 +16,9 @@ import 'package:ox_common/login/login_models.dart';
 import 'package:ox_common/model/chat_session_model_isar.dart';
 import 'package:ox_common/model/chat_type.dart';
 import 'package:ox_common/utils/key_backup_state.dart';
+import 'package:ox_common/store_shots/store_shots_flag.dart';
 import 'package:ox_localizable/ox_localizable.dart';
+import 'package:ox_theme/ox_theme.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Made up for the screenshots. It never reaches a relay, so it is nobody's.
@@ -27,6 +29,10 @@ const String _kRelayUrl = 'wss://relay.xchat.chat/storeshots';
 
 /// The person ids in the content files mean the account itself by this one.
 const String _kMe = 'me';
+
+/// The circle's invite code, so the invite page builds its link without
+/// asking the server for one. It is not a real code.
+const String _kInvitationCode = 'Xc7pRv2';
 
 /// Member limits of the plans on sale (capacity_selection_page.dart).
 const List<int> _kPlanSizes = [2, 6, 50];
@@ -42,7 +48,13 @@ class StoreShotsContent {
         groupMembers = (json['group']['members'] as List).cast<String>(),
         groupMessages = (json['group']['messages'] as List).cast<Map<String, dynamic>>(),
         chats = (json['chats'] as List).cast<Map<String, dynamic>>(),
-        call = json['call'] as String;
+        call = json['call'] as String,
+        avatars = ((json['avatars'] as Map<String, dynamic>?) ?? {}).cast<String, String>(),
+        privateWith = (json['private'] as Map<String, dynamic>?)?['with'] as String?,
+        privateMessages = (((json['private'] as Map<String, dynamic>?)?['messages'] as List?) ?? [])
+            .cast<Map<String, dynamic>>(),
+        callVideo = (json['call_video'] as Map<String, dynamic>?)?.cast<String, String>(),
+        dark = json['dark'] as bool? ?? false;
 
   /// App i18n code: en, fa, ar, fr, es, ru, zh, pt.
   final String lang;
@@ -60,8 +72,23 @@ class StoreShotsContent {
   /// {with, at, text, unread?}, newest first.
   final List<Map<String, dynamic>> chats;
 
-  /// Person id of the incoming call.
+  /// Person id of the call.
   final String call;
+
+  /// Person id ([_kMe] included) → picture file name in the pushed art folder.
+  final Map<String, String> avatars;
+
+  /// The two-person chat the first screenshot shows, if any: with whom, and
+  /// its lines {from, at, text} or {from, at, image}, oldest first.
+  final String? privateWith;
+  final List<Map<String, dynamic>> privateMessages;
+
+  /// {remote, self}: pictures the call page shows for the two cameras. When
+  /// set, the call screenshot is a connected video call.
+  final Map<String, String>? callVideo;
+
+  /// Use the dark theme.
+  final bool dark;
 }
 
 /// The files capture.sh and the app pass each other, in the app's external
@@ -95,6 +122,9 @@ class StoreShotsFiles {
     }
   }
 
+  /// Where capture.sh pushes this language's pictures.
+  static Future<String> artDir() async => '${(await _dir()).path}/art';
+
   static Future<void> done() async {
     await File('${(await _dir()).path}/done').writeAsString('done');
   }
@@ -102,16 +132,30 @@ class StoreShotsFiles {
 
 /// The account, circle, people and chats, planted before the first frame.
 class StoreShotsSeed {
-  StoreShotsSeed._(this.groupSession, this.pubkeys);
+  StoreShotsSeed._(this.groupSession, this.privateSession, this.pubkeys);
 
-  /// The family group, as the chat list holds it.
+  /// The group, as the chat list holds it.
   final ChatSessionModelISAR groupSession;
+
+  /// The two-person chat, when the content has one.
+  final ChatSessionModelISAR? privateSession;
 
   /// Person id → pubkey, [_kMe] included.
   final Map<String, String> pubkeys;
 
   static Future<StoreShotsSeed> plant(StoreShotsContent content) async {
     await _useLanguage(content.lang);
+    if (content.dark) ThemeManager.changeTheme(ThemeStyle.dark);
+    final art = await StoreShotsFiles.artDir();
+    String? picture(String id) {
+      final file = content.avatars[id];
+      return file == null ? null : '$art/$file';
+    }
+    final video = content.callVideo;
+    if (video != null) {
+      StoreShotsArt.callRemote = '$art/${video['remote']}';
+      StoreShotsArt.callSelf = '$art/${video['self']}';
+    }
 
     final manager = LoginManager.instance;
     if (!await manager.loginWithPrivateKey(_kPrivkey)) {
@@ -125,6 +169,7 @@ class StoreShotsSeed {
       name: content.circle,
       relayUrl: _kRelayUrl,
       ownerPubkey: myPubkey,
+      invitationCode: _kInvitationCode,
       category: CircleCategory.paid,
     );
     await manager.updatedCircles([circle]);
@@ -147,6 +192,7 @@ class StoreShotsSeed {
     final groupId = _fakeKey('group');
     me
       ..name = content.me
+      ..picture = picture(_kMe) ?? me.picture
       ..lastUpdatedTime = nowSec
       ..groupsList = [groupId];
     final users = <UserDBISAR>[me];
@@ -154,9 +200,12 @@ class StoreShotsSeed {
       final pubkey = pubkeys[id]!;
       users.add(UserDBISAR(pubKey: pubkey)
         ..name = nameOf(id)
+        ..picture = picture(id)
         ..lastUpdatedTime = nowSec
         ..updateEncodedPubkey(pubkey));
     }
+    final imageLabel = Localized.text('ox_common.message_type_image');
+    String preview(Map<String, dynamic> line) => line['image'] != null ? imageLabel : line['text'] as String;
 
     // The family group, with the account in it and on its group list, which
     // is what lets the chat page show the input bar.
@@ -172,13 +221,13 @@ class StoreShotsSeed {
     for (var i = 0; i < content.groupMessages.length; i++) {
       final line = content.groupMessages[i];
       final from = line['from'] as String;
-      final text = line['text'] as String;
       messages.add(_message(
         id: 'group/$i',
         sender: pubkeys[from]!,
         receiver: '',
         groupId: groupId,
-        text: text,
+        text: line['text'] as String?,
+        image: line['image'] == null ? null : '$art/${line['image']}',
         // Seconds apart, so two lines in the same minute keep their order.
         createTime: times.resolve(line['at'] as String).millisecondsSinceEpoch ~/ 1000 + i,
         chatType: ChatType.chatGroup,
@@ -195,17 +244,57 @@ class StoreShotsSeed {
       chatName: content.groupName,
       sender: pubkeys[lastFrom]!,
       groupId: groupId,
-      content: '$lastSender: ${last['text']}',
+      content: '$lastSender: ${preview(last)}',
       createTime: lastMs,
       lastActivityTime: lastMs,
       chatType: ChatType.chatGroup,
       isSingleChat: false,
-      alwaysTop: true,
+      // With a two-person chat in front, the list goes by time.
+      alwaysTop: content.privateWith == null,
     );
 
     final sessions = <ChatSessionModelISAR>[groupSession];
+
+    // The two-person chat: the account and one person, both ways.
+    ChatSessionModelISAR? privateSession;
+    final privateWith = content.privateWith;
+    if (privateWith != null && content.privateMessages.isNotEmpty) {
+      final other = pubkeys[privateWith]!;
+      for (var i = 0; i < content.privateMessages.length; i++) {
+        final line = content.privateMessages[i];
+        final mine = line['from'] == _kMe;
+        messages.add(_message(
+          id: 'private/$i',
+          sender: mine ? myPubkey : other,
+          receiver: mine ? other : myPubkey,
+          groupId: '',
+          text: line['text'] as String?,
+          image: line['image'] == null ? null : '$art/${line['image']}',
+          createTime: times.resolve(line['at'] as String).millisecondsSinceEpoch ~/ 1000 + i,
+          chatType: ChatType.chatSingle,
+        ));
+      }
+      final lastLine = content.privateMessages.last;
+      final lastAt = messages.last.createTime * 1000;
+      privateSession = ChatSessionModelISAR(
+        chatId: other,
+        chatName: nameOf(privateWith),
+        sender: lastLine['from'] == _kMe ? myPubkey : other,
+        receiver: lastLine['from'] == _kMe ? other : myPubkey,
+        content: preview(lastLine),
+        createTime: lastAt,
+        lastActivityTime: lastAt,
+        chatType: ChatType.chatSingle,
+        isSingleChat: true,
+        alwaysTop: true,
+      );
+      sessions.add(privateSession);
+    }
+
     for (var i = 0; i < content.chats.length; i++) {
       final chat = content.chats[i];
+      // The two-person chat above already is this person's chat.
+      if (chat['with'] == privateWith) continue;
       final pubkey = pubkeys[chat['with'] as String]!;
       final text = chat['text'] as String;
       final unread = (chat['unread'] as int?) ?? 0;
@@ -282,7 +371,7 @@ class StoreShotsSeed {
 
     debugPrint('[StoreShots] planted ${content.lang}: ${users.length} people, '
         '${messages.length} messages, ${sessions.length} chats');
-    return StoreShotsSeed._(groupSession, pubkeys);
+    return StoreShotsSeed._(groupSession, privateSession, pubkeys);
   }
 
   /// Switches the app language before the first frame, so every module's
@@ -302,11 +391,15 @@ class StoreShotsSeed {
     required String sender,
     required String receiver,
     required String groupId,
-    required String text,
+    String? text,
+    String? image,
     required int createTime,
     required int chatType,
     bool read = true,
   }) {
+    // A picture is a plain image message whose url is a file on the device:
+    // the chat draws it from there, with nothing to download or decrypt.
+    final body = image ?? text!;
     return MessageDBISAR(
       messageId: _fakeKey('message/$id'),
       sender: sender,
@@ -314,11 +407,11 @@ class StoreShotsSeed {
       groupId: groupId,
       kind: 14,
       tags: '[]',
-      content: text,
+      content: body,
       createTime: createTime,
       read: read,
-      decryptContent: text,
-      type: 'text',
+      decryptContent: body,
+      type: image != null ? 'image' : 'text',
       status: 1,
       chatType: chatType,
     );

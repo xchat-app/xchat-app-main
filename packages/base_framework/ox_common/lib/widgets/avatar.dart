@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/src/component/gradient_token.dart';
 import 'package:ox_common/utils/adapt.dart';
+import 'package:ox_common/store_shots/store_shots_flag.dart';
 import 'package:ox_common/utils/string_utils.dart';
 import 'package:ox_common/widgets/common_toast.dart';
 import 'package:ox_module_service/ox_module_service.dart';
@@ -54,7 +55,8 @@ class BaseAvatarWidget extends StatelessWidget {
   Widget _buildAvatar() {
     if (imageUrl.isEmpty) return _defaultImage(defaultImageName, size);
 
-    if (isFile) {
+    // The screenshot build's made-up people have pictures on the device.
+    if (isFile || (kStoreShots && imageUrl.startsWith('/'))) {
       final file = File(imageUrl);
       return Image.file(
         file,

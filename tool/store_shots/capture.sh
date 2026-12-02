@@ -16,6 +16,9 @@
 # content file is captured.
 #
 #   SERIAL=emulator-5558   the screenshot emulator (default; never the QA one)
+#   ART_DIR=…              pictures per language: <ART_DIR>/<lang>/*.png, named in the
+#                          content file (default ~/Documents/xchat-store-art; the
+#                          prompts that made them: tool/store_shots/ai_art/PROMPTS.md)
 #   BUILD=1                build the APK first (retries: Gradle downloads drop)
 #   APK=…                  the APK to install (default: the profile build)
 #   ADB=…, FLUTTER=…       when they are not on PATH
@@ -37,6 +40,7 @@ ACTIVITY=com.oxchat.nostr.MainActivity
 # The app's external files dir: the app creates it, adb may write into it.
 DEVICE_DIR="/sdcard/Android/data/$PKG/files/store-shots"
 SCREEN_TIMEOUT=90
+ART_DIR="${ART_DIR:-$HOME/Documents/xchat-store-art}"
 
 adb() { "$ADB" -s "$SERIAL" "$@"; }
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
@@ -169,6 +173,25 @@ capture() {
     fi
     sleep 0.5
   done
+  # The pictures the content names (avatars, chat photos, call frames), as
+  # JPEG sized for a phone screen, before the content that points at them.
+  local art="$ART_DIR/$lang"
+  if [ -d "$art" ]; then
+    local tmp
+    tmp="$(mktemp -d)"
+    for f in "$art"/*.png "$art"/*.jpg; do
+      [ -f "$f" ] || continue
+      local name size=1600
+      name="$(basename "${f%.*}")"
+      case "$name" in avatar_*) size=640 ;; esac
+      sips -s format jpeg -s formatOptions 88 -Z "$size" "$f" --out "$tmp/$name.jpg" >/dev/null
+    done
+    adb shell mkdir -p "$DEVICE_DIR/art"
+    adb push "$tmp/." "$DEVICE_DIR/art/" >/dev/null
+    adb shell "chmod 644 $DEVICE_DIR/art/*"
+    rm -rf "$tmp"
+    echo "$lang: pushed $(ls "$art" | wc -l | tr -d ' ') pictures"
+  fi
   adb push "$content" "$DEVICE_DIR/content.json.part" >/dev/null 2>&1
   adb shell "chmod 644 $DEVICE_DIR/content.json.part && mv $DEVICE_DIR/content.json.part $DEVICE_DIR/content.json"
 

@@ -2,11 +2,12 @@
 //
 //   build/store-shots/raw/<lang>/<screen>.png → build/store-shots/framed/<lang>/<n>-<screen>.png
 //
-// 1440×2560 (9:16, what Play wants for phone screenshots). The headlines are the
-// welcome carousel's own lines (ox_login i18n, welcome_slide_N_line_1/2), so the
-// store and the first screen of the app say the same thing in every language;
-// lines the app does not have live in captions.json next to this file. Line 1
-// is white, line 2 the carousel's lavender, on the login page's dark background.
+// 1440×2560 (9:16, what Play wants for phone screenshots). A headline key is
+// looked up in the app's welcome-carousel strings (ox_login i18n,
+// <key>_line_1/2) and then in captions.json next to this file. Line 1 is white,
+// line 2 the carousel's lavender, on the login page's dark background.
+// Most screens are drawn large and run off the bottom edge; the ones whose
+// point is at the bottom (call buttons, the delete choices) are shrunk to fit.
 //
 // Usage (repo root): swift tool/store_shots/frame_shots.swift [lang…]
 import CoreGraphics
@@ -23,10 +24,10 @@ let extraStrings = repo.appendingPathComponent("tool/store_shots/captions.json")
 
 /// App i18n file names (i18n_<lang>.json), most installs first.
 let allLangs = ["en", "fa", "ar", "fr", "es", "ru", "zh", "pt"]
-/// Shot order and the key of each headline; "welcome_slide_N" reads lines 1 and 2.
-let order: [(screen: String, key: String)] = [
-    ("chat", "welcome_slide_1"), ("circle", "welcome_slide_3"), ("call", "calls"),
-    ("signup", "welcome_slide_2"), ("server", "welcome_slide_4"),
+/// Shot order, the key of each headline, and whether the capture is shown whole.
+let order: [(screen: String, key: String, fit: Bool)] = [
+    ("private", "private", false), ("group", "group", false), ("delete", "delete", true),
+    ("call", "calls", true), ("invite", "invite", false),
 ]
 let width = 1440, height = 2560
 let lavender = CGColor(red: 0xC4 / 255.0, green: 0xB5 / 255.0, blue: 0xFD / 255.0, alpha: 1)
@@ -71,7 +72,7 @@ func savePNG(_ image: CGImage, to url: URL) {
     CGImageDestinationFinalize(dest)
 }
 
-func frame(shot: CGImage, lines: [String], lang: String) -> CGImage {
+func frame(shot: CGImage, lines: [String], lang: String, fit: Bool) -> CGImage {
     let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
     let W = CGFloat(width), H = CGFloat(height)
@@ -87,7 +88,7 @@ func frame(shot: CGImage, lines: [String], lang: String) -> CGImage {
 
     // Headline in the top band. Shrink until each line fits on one line; only
     // below 72 pt may a line wrap, as long as the block still fits.
-    let box = CGRect(x: 100, y: H - 500, width: W - 200, height: 360)
+    let box = CGRect(x: 90, y: H - 500, width: W - 180, height: 400)
     func measure(_ size: CGFloat) -> (CFAttributedString, CGSize, Int) {
         let text = headline(lines, lang: lang, size: size)
         let setter = CTFramesetterCreateWithAttributedString(text)
@@ -95,7 +96,7 @@ func frame(shot: CGImage, lines: [String], lang: String) -> CGImage {
         let frame = CTFramesetterCreateFrame(setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: box.width, height: 10_000), transform: nil), nil)
         return (text, fitted, CFArrayGetCount(CTFrameGetLines(frame)))
     }
-    var size: CGFloat = lang.hasPrefix("zh") ? 124 : 116
+    var size: CGFloat = lang.hasPrefix("zh") ? 140 : 132
     var (text, fitted, count) = measure(size)
     while (count > lines.count && size > 72) || fitted.height > box.height {
         size -= 4
@@ -106,10 +107,18 @@ func frame(shot: CGImage, lines: [String], lang: String) -> CGImage {
     let textRect = CGRect(x: box.minX, y: box.midY - fitted.height / 2, width: box.width, height: ceil(fitted.height) + 2)
     CTFrameDraw(CTFramesetterCreateFrame(setter, CFRange(), CGPath(rect: textRect, transform: nil), nil), ctx)
 
-    // The whole capture, scaled to fit under the headline: what matters sits
-    // at the bottom of some screens (call buttons, the message bar).
-    let sh = H - 560 - 70, sw = CGFloat(shot.width) * sh / CGFloat(shot.height)
-    let rect = CGRect(x: (W - sw) / 2, y: 70, width: sw, height: sh)
+    // Under the headline: large and running off the bottom edge (the message
+    // bar is what gets cut), or whole when the point is at the bottom.
+    let top = H - 540
+    let sw: CGFloat, sh: CGFloat
+    if fit {
+        sh = top - 70
+        sw = CGFloat(shot.width) * sh / CGFloat(shot.height)
+    } else {
+        sw = 1000
+        sh = CGFloat(shot.height) * sw / CGFloat(shot.width)
+    }
+    let rect = CGRect(x: (W - sw) / 2, y: top - sh, width: sw, height: sh)
     let radius: CGFloat = 56
     let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
     ctx.saveGState()
@@ -147,7 +156,7 @@ for lang in langs {
         guard let shot = loadImage(input) else { missing.append("\(lang)/\(item.screen).png"); continue }
         let lines = (1...2).compactMap { (app["\(item.key)_line_\($0)"] ?? more["\(item.key)_line_\($0)"]) as? String }
         guard lines.count == 2 else { missing.append("\(lang): headline \(item.key)"); continue }
-        savePNG(frame(shot: shot, lines: lines, lang: lang),
+        savePNG(frame(shot: shot, lines: lines, lang: lang, fit: item.fit),
                 to: framed.appendingPathComponent("\(lang)/\(n + 1)-\(item.screen).png"))
         made += 1
     }

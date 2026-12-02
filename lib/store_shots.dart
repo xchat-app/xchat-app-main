@@ -12,8 +12,8 @@ import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/store_shots/store_shots_seed.dart';
 import 'package:ox_localizable/ox_localizable.dart';
-import 'package:ox_login/page/profile_setup_page.dart';
-import 'package:ox_usercenter/page/settings/circle_detail_page.dart';
+import 'package:ox_usercenter/page/settings/qr_code_display_page.dart';
+import 'package:ox_usercenter/utils/invite_link_manager.dart';
 
 class StoreShots {
   StoreShots._();
@@ -36,19 +36,48 @@ class StoreShots {
       // The launch page fades into the home page over a second.
       await _settle(4000);
 
-      // The family circle's chat list.
-      await StoreShotsFiles.ready('circle');
+      // 1. The two-person chat, pictures and all.
+      final private = seed.privateSession;
+      if (private != null) {
+        ChatMessagePage.open(context: null, communityItem: private);
+        await _settle(3500);
+        await StoreShotsFiles.ready('private');
+        _pop();
+      }
 
-      // The family group.
+      // 2. The group.
       ChatMessagePage.open(context: null, communityItem: seed.groupSession);
-      await _settle(2500);
-      await StoreShotsFiles.ready('chat');
-      _pop();
+      await _settle(3500);
+      await StoreShotsFiles.ready('group');
 
-      // Ringing, as an incoming call shows before it is answered. The session
-      // is not CallManager's, so nothing is signalled to anyone.
+      // 3. Deleting a message, for everyone: the choices Delete shows on a
+      //    long-press (chat_general_handler.dart _buildDeleteOptions), over
+      //    the same group.
+      final chatContext = OXNavigator.rootContext;
+      if (!chatContext.mounted) return;
+      CLPicker.show<int>(
+        context: chatContext,
+        title: Localized.text('ox_chat.message_delete_hint'),
+        items: [
+          CLPickerItem(label: Localized.text('ox_chat.delete_message_me_action_mode'), value: 0),
+          CLPickerItem(
+            label: Localized.text('ox_chat.delete_message_everyone_action_mode'),
+            value: 1,
+            isDestructive: true,
+          ),
+        ],
+      );
+      await _settle(1500);
+      await StoreShotsFiles.ready('delete');
+      _pop(); // the picker
+      _pop(); // the group
+
+      // 4. The call: connected video when the content has pictures for the
+      //    cameras, otherwise an incoming voice call ringing. The session is
+      //    not CallManager's, so nothing is signalled to anyone.
+      final video = content.callVideo != null;
       final myPubkey = LoginManager.instance.currentPubkey;
-      final callerPubkey = seed.pubkeys[content.call]!;
+      final otherPubkey = seed.pubkeys[content.call]!;
       OXNavigator.pushPage(
         null,
         (_) => CallPage(
@@ -56,11 +85,11 @@ class StoreShots {
             sessionId: 'store-shots',
             privateGroupId: '',
             localPubkey: myPubkey,
-            remotePubkey: callerPubkey,
-            participantPubkeys: [myPubkey, callerPubkey],
-            callType: CallType.audio,
+            remotePubkey: otherPubkey,
+            participantPubkeys: [myPubkey, otherPubkey],
+            callType: video ? CallType.video : CallType.audio,
             direction: CallDirection.incoming,
-            state: CallState.ringing,
+            state: video ? CallState.connected : CallState.ringing,
             startTime: DateTime.now().millisecondsSinceEpoch,
           ),
         ),
@@ -75,31 +104,12 @@ class StoreShots {
       await StoreShotsFiles.ready('call');
       _pop();
 
-      // Sign-up's name step, filled in.
-      OXNavigator.pushPage(null, (_) => ProfileSetupPage(initialFirstName: content.me));
-      await _settle(2000);
-      await StoreShotsFiles.ready('signup');
-      _pop();
-
-      // The paid circle's settings with its "…" menu open on "Delete Circle",
-      // the same sheet the page's menu button shows.
+      // 5. The circle's invite: link and QR code, from the seeded invite code
+      //    (no server call).
       final circle = LoginManager.instance.currentCircle!;
-      OXNavigator.pushPage(null, (_) => CircleDetailPage(circle: circle));
-      await _settle(2000);
-      final context = OXNavigator.rootContext;
-      if (!context.mounted) return;
-      CLPicker.show<int>(
-        context: context,
-        items: [
-          CLPickerItem(
-            label: Localized.text('ox_usercenter.delete_circle'),
-            value: 0,
-            isDestructive: true,
-          ),
-        ],
-      );
-      await _settle(1500);
-      await StoreShotsFiles.ready('server');
+      OXNavigator.pushPage(null, (_) => QRCodeDisplayPage(inviteType: InviteType.circle, circle: circle));
+      await _settle(3000);
+      await StoreShotsFiles.ready('invite');
 
       await StoreShotsFiles.done();
     } catch (e, stack) {

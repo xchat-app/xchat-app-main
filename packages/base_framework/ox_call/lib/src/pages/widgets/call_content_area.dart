@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:chatcore/chat-core.dart';
 import 'package:ox_common/component.dart';
+import 'package:ox_common/store_shots/store_shots_flag.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/widgets/avatar.dart';
 import 'package:ox_call/src/models/call_state.dart';
@@ -183,6 +186,11 @@ class _VideoCallContentState extends State<_VideoCallContent> {
   }
 
   Widget _buildBackgroundWidget(bool isConnected) {
+    // The screenshot call shows a picture in place of the other camera.
+    final remoteArt = kStoreShots ? StoreShotsArt.callRemote : null;
+    if (isConnected && remoteArt != null) {
+      return Image.file(File(remoteArt), fit: BoxFit.cover);
+    }
     return FutureBuilder(
       future: controller.waitInitialize,
       builder: (context, snapshot) {
@@ -247,11 +255,13 @@ class _VideoCallContentState extends State<_VideoCallContent> {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: RTCVideoView(
-                widget.controller.localRenderer,
-                mirror: true,
-                objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
-              ),
+              child: kStoreShots && StoreShotsArt.callSelf != null
+                  ? Image.file(File(StoreShotsArt.callSelf!), fit: BoxFit.cover)
+                  : RTCVideoView(
+                      widget.controller.localRenderer,
+                      mirror: true,
+                      objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+                    ),
             ),
           ),
         );
@@ -267,8 +277,8 @@ class _VideoCallContentState extends State<_VideoCallContent> {
         builder: (context, remoteUser, _) {
           // When connected, only show overlay if remote video is not ready
           if (isConnected) {
-            final hasRemoteVideo =
-                widget.controller.remoteRenderer.srcObject != null;
+            final hasRemoteVideo = widget.controller.remoteRenderer.srcObject != null ||
+                (kStoreShots && StoreShotsArt.callRemote != null);
             if (hasRemoteVideo) return const SizedBox.shrink();
           }
 

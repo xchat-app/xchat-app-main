@@ -31,7 +31,9 @@ func canvas(alpha: Bool, _ draw: () -> Void) -> NSBitmapImageRep {
 func save(_ rep: NSBitmapImageRep, _ name: String) {
     try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
 }
-func font(_ size: CGFloat) -> NSFont { CTFontCreateUIFontForLanguage(.emphasizedSystem, size, lang as CFString)! as NSFont }
+// App language codes → font language (Traditional Chinese needs its own glyphs).
+let fontLang = ["zh": "zh-Hans", "zh_tw": "zh-Hant"][lang] ?? lang
+func font(_ size: CGFloat) -> NSFont { CTFontCreateUIFontForLanguage(.emphasizedSystem, size, fontLang as CFString)! as NSFont }
 func glow(_ c: NSColor, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
     NSGradient(colors: [c.withAlphaComponent(0.32), c.withAlphaComponent(0)])!
         .draw(fromCenter: NSPoint(x: x, y: y), radius: 0, toCenter: NSPoint(x: x, y: y), radius: r, options: [])
@@ -39,20 +41,39 @@ func glow(_ c: NSColor, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
 let indigo = NSColor(srgbRed: 0x81 / 255.0, green: 0x8C / 255.0, blue: 0xF8 / 255.0, alpha: 1)
 let violet = NSColor(srgbRed: 0xC0 / 255.0, green: 0x84 / 255.0, blue: 0xFC / 255.0, alpha: 1)
 
-/// Two lines (white, lavender) in a left block, shrunk until each fits one line.
+/// Two lines (white, lavender) in a left block, shrunk until each fits one
+/// line, but to no less than 3/4 of the start size: a line still too long
+/// then breaks in two near its middle (or wraps, in languages without spaces).
 func headline(_ l1: String, _ l2: String, box: NSRect, size start: CGFloat, align center: Bool = false, only: Int = 0) {
     let para = NSMutableParagraphStyle()
     para.alignment = center ? .center : (rtl ? .right : .left)
     para.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
     var size = start
+    let floor = (start * 0.75).rounded()
     func w(_ s: String) -> CGFloat { NSAttributedString(string: s, attributes: [.font: font(size)]).size().width }
-    while max(w(l1), w(l2)) > box.width && size > 36 { size -= 2 }
-    let t1 = NSAttributedString(string: l1, attributes: [.font: font(size), .foregroundColor: NSColor.white, .paragraphStyle: para])
-    let t2 = NSAttributedString(string: l2, attributes: [.font: font(size), .foregroundColor: lavender, .paragraphStyle: para])
-    let lineH = size * 1.25, total = lineH * 2
-    let top = box.midY + total / 2
-    if only != 2 { t1.draw(with: NSRect(x: box.minX, y: top - lineH, width: box.width, height: lineH), options: [.usesLineFragmentOrigin]) }
-    if only != 1 { t2.draw(with: NSRect(x: box.minX, y: top - 2 * lineH, width: box.width, height: lineH), options: [.usesLineFragmentOrigin]) }
+    while max(w(l1), w(l2)) > box.width && size > floor { size -= 2 }
+    let lineH = size * 1.25
+    func balanced(_ s: String) -> String {
+        let words = s.split(separator: " ").map(String.init)
+        guard w(s) > box.width, words.count > 1 else { return s }
+        let splits = (1..<words.count).map { (words[..<$0].joined(separator: " "), words[$0...].joined(separator: " ")) }
+        let best = splits.min { max(w($0.0), w($0.1)) < max(w($1.0), w($1.1)) }!
+        return best.0 + "\n" + best.1
+    }
+    let (s1, s2) = (balanced(l1), balanced(l2))
+    let wraps = max(w(l1), w(l2)) > box.width
+    if wraps { para.minimumLineHeight = lineH; para.maximumLineHeight = lineH }
+    let t1 = NSAttributedString(string: s1, attributes: [.font: font(size), .foregroundColor: NSColor.white, .paragraphStyle: para])
+    let t2 = NSAttributedString(string: s2, attributes: [.font: font(size), .foregroundColor: lavender, .paragraphStyle: para])
+    func height(_ t: NSAttributedString) -> CGFloat {
+        guard wraps else { return lineH }
+        let h = t.boundingRect(with: NSSize(width: box.width, height: 10_000), options: [.usesLineFragmentOrigin]).height
+        return max(1, (h / lineH).rounded()) * lineH
+    }
+    let (h1, h2) = (height(t1), height(t2))
+    let top = box.midY + (h1 + h2) / 2
+    if only != 2 { t1.draw(with: NSRect(x: box.minX, y: top - h1, width: box.width, height: h1), options: [.usesLineFragmentOrigin]) }
+    if only != 1 { t2.draw(with: NSRect(x: box.minX, y: top - h1 - h2, width: box.width, height: h2), options: [.usesLineFragmentOrigin]) }
 }
 
 // Background with the screenshots' glow, the phone on the right.

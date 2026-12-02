@@ -11,7 +11,8 @@
 # Layers come from promo_frames.swift (run it first). Each screen's cut starts
 # a little after its mark in marks.txt, once its pictures have loaded.
 #
-# The English video (youtu.be/GkL-G7qL5xA, the Play listing's promo video):
+# promo_video.sh runs all three steps per language with the lines in
+# promo_lines.json. By hand, the English video (youtu.be/GkL-G7qL5xA) is:
 #   tool/store_shots/record_promo.sh en
 #   swift tool/store_shots/promo_frames.swift en build/store-shots/video/en/layers \
 #     android/app/src/main/res/ic_launcher.png "Private chat" "for the people you trust." \
@@ -28,8 +29,8 @@ FPS=30
 XF=0.5   # transition length
 RTL=0
 case "$LANG_CODE" in ar|fa|he|iw|ur) RTL=1 ;; esac
-if [ "$RTL" = 1 ]; then PHONE_X=150; SIGN=-1; PUSH=slideright
-else PHONE_X=1338; SIGN=1; PUSH=slideleft; fi
+if [ "$RTL" = 1 ]; then PHONE_X=150; SIGN=-1; PUSH=slideright; FLIP="hflip,"   # text sits on the right: mirror the photo
+else PHONE_X=1338; SIGN=1; PUSH=slideleft; FLIP=""; fi
 
 mark() { awk -v s="$1" '$1 == s {print $2}' "$V/marks.txt"; }
 calc() { python3 -c "print(round($1, 3))"; }
@@ -57,7 +58,7 @@ parts=(); lens=()
 # Opening: photo cropped to 16:9 and slowly zooming; shade, then each line.
 ffmpeg -v error -y -loop 1 -t $OPEN_LEN -i "$OPENING_PHOTO" -loop 1 -t $OPEN_LEN -i "$L/opening_shade.png" \
   -loop 1 -t $OPEN_LEN -i "$L/opening_1.png" -loop 1 -t $OPEN_LEN -i "$L/opening_2.png" -filter_complex "
-  [0:v]crop=iw:iw*9/16:0:(ih-iw*9/16)/3,scale=3840:2160,zoompan=z='min(zoom+0.0007\,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=$((FPS * 4)):s=1920x1080:fps=$FPS[ph];
+  [0:v]${FLIP}crop=iw:iw*9/16:0:(ih-iw*9/16)/3,scale=3840:2160,zoompan=z='min(zoom+0.0007\,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=$((FPS * 4)):s=1920x1080:fps=$FPS[ph];
   [1:v]format=rgba,fade=t=in:st=0.1:d=0.6:alpha=1[sh];
   [2:v]format=rgba,fade=t=in:st=0.5:d=0.5:alpha=1[l1];
   [3:v]format=rgba,fade=t=in:st=0.9:d=0.5:alpha=1[l2];

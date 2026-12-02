@@ -48,10 +48,6 @@ class CircleJoinUtils {
 
   /// Predefined circle mappings
   static const Map<String, _CircleConfig> _predefinedCircles = {
-    '0xchat': _CircleConfig(
-      relayUrl: 'wss://relay.0xchat.com',
-      type: CircleType.relay,
-    ),
     'damus': _CircleConfig(
       relayUrl: 'wss://relay.damus.io',
       type: CircleType.relay,

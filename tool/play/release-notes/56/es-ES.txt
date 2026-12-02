@@ -1,0 +1,2 @@
+• Seguridad: XChat ya no se conecta a direcciones de servidores antiguos que fueron dados de baja.
+• Pequeñas correcciones y mejoras.

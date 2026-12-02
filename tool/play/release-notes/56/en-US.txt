@@ -1,0 +1,2 @@
+• Security: XChat no longer connects to old server addresses that have been shut down.
+• Small fixes and improvements.

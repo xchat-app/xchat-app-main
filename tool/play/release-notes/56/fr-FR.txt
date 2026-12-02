@@ -1,0 +1,2 @@
+• Sécurité : XChat ne se connecte plus aux anciennes adresses de serveurs, qui ont été arrêtés.
+• Petites corrections et améliorations.

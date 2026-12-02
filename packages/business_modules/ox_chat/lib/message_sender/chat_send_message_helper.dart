@@ -9,6 +9,7 @@ import 'package:ox_chat/model/constant.dart';
 import 'package:ox_chat/utils/chat_log_utils.dart';
 import 'package:ox_chat/message_sender/chat_strategy_factory.dart';
 import 'package:ox_common/model/chat_session_model_isar.dart';
+import 'package:ox_usercenter/user_feedback/app_review_manager.dart';
 import 'package:chatcore/chat-core.dart';
 
 typedef MessageContentCreator = FutureOr<String?> Function(
@@ -55,6 +56,7 @@ class ChatSendMessageHelper {
           kind: message.type.name,
           group: session.hasMultipleUsers,
         );
+        unawaited(AppReviewManager.instance.onMessageSent());
       }
 
       final sourceKey = jsonEncode(event);

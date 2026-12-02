@@ -28,6 +28,7 @@ import 'package:ox_common/utils/ox_chat_observer.dart';
 import 'package:ox_common/utils/platform_utils.dart';
 import 'package:ox_common/utils/web_url_helper.dart';
 import 'package:ox_common/widgets/avatar.dart';
+import 'package:ox_usercenter/user_feedback/app_review_manager.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../utils/general_handler/chat_highlight_message_handler.dart';
@@ -150,6 +151,8 @@ class CommonChatWidgetState extends State<CommonChatWidget> with OXChatObserver 
     isShowScrollToBottomWidget$.dispose();
     _inputHeightController.dispose();
     handler.dispose();
+    // A good moment to ask for a rating, if a message went out here.
+    AppReviewManager.instance.onLeftChat();
 
     super.dispose();
   }

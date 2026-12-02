@@ -1,6 +1,9 @@
 # XChat
 
-Private messenger based on NIP-EE. Connect with friends and family through private, encrypted chats. No ads, no tracking, just pure communication.
+Private messenger for the people you trust — a partner, close friends or family. Invite-only circles with no phone number or email, end-to-end encrypted chats, voice and video calls, and no ads. Built on the open Nostr protocol (NIP-EE).
+
+- **Get it on Google Play:** https://play.google.com/store/apps/details?id=com.oxchat.lite (Android, 30 languages)
+- **Website and facts:** https://xchat.chat · https://xchat.chat/facts
 
 ## Quick Start
 

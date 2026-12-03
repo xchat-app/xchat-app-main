@@ -1,0 +1,2 @@
+• Correction : si vous payiez dans une autre application (portefeuille électronique, application de votre banque…) et que XChat était fermé entre-temps, le cercle n'était pas créé. XChat finalise désormais l'achat dès que vous le rouvrez.
+• Si Google Play indique que vous avez déjà l'offre, XChat crée maintenant le cercle que vous avez payé au lieu d'afficher une erreur.

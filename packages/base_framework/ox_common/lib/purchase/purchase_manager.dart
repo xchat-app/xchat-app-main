@@ -13,6 +13,7 @@ import 'package:ox_common/purchase/subscription_trials.dart';
 import 'package:ox_common/purchase/subscription_platform.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 import 'package:ox_common/purchase/purchase_service.dart';
+import 'package:ox_common/purchase/purchase_stats.dart';
 import 'package:ox_common/store_shots/store_shots_flag.dart';
 
 /// Purchase result returned from purchaseProduct/restorePurchases
@@ -26,6 +27,8 @@ class PurchaseResult {
     this.isAlreadyRestored = false,
     this.isSubscriptionExpired = false,
     this.errorCode,
+    this.step,
+    this.detail,
   });
 
   /// Whether the purchase was successful (new delivery completed)
@@ -37,6 +40,13 @@ class PurchaseResult {
   /// The store's own error code when it reported one (Play's billing
   /// response code), for usage stats; never shown.
   final String? errorCode;
+
+  /// Where a failed purchase stopped, for usage stats; never shown.
+  final PurchaseStep? step;
+
+  /// A fixed word that narrows [step] down (a BillingResponse name, why the
+  /// relay check failed, an exception class); never message text.
+  final String? detail;
 
   /// Payment verification result (available on success)
   final PaymentVerificationResult? verificationResult;
@@ -67,12 +77,19 @@ class PurchaseResult {
   }
 
   /// Create error result
-  factory PurchaseResult.error(String errorMessage, {String? code}) {
+  factory PurchaseResult.error(
+    String errorMessage, {
+    String? code,
+    PurchaseStep? step,
+    String? detail,
+  }) {
     return PurchaseResult(
       success: false,
       errorMessage: errorMessage,
       isCanceled: false,
       errorCode: code,
+      step: step,
+      detail: detail,
     );
   }
 
@@ -108,6 +125,21 @@ class PurchaseResult {
   }
 }
 
+/// Thrown into a purchase or restore that was still waiting when its session
+/// ended (another one replaced it, the user left checkout, the app shut it
+/// down).
+class PurchaseSessionEnded implements Exception {
+  PurchaseSessionEnded(this.cause, this.reason);
+
+  /// A fixed word for usage stats, e.g. `replaced_by_purchase`.
+  final String cause;
+
+  /// The log line's wording.
+  final String reason;
+
+  @override
+  String toString() => 'Purchase session ended: $reason';
+}
 
 enum _SessionType { purchase, restore }
 
@@ -450,7 +482,7 @@ class PurchaseManager {
     required Completer<PurchaseResult> completer,
     Duration acceptWindow = const Duration(minutes: 2),
   }) {
-    _endSessionInternal(reason: 'beginPurchaseSession replaces old session');
+    _endSessionInternal(reason: 'beginPurchaseSession replaces old session', cause: 'replaced_by_purchase');
 
     _activeSession = _PurchaseSession(
       type: _SessionType.purchase,
@@ -472,12 +504,12 @@ class PurchaseManager {
   /// Start a "restore purchases" session and call Store restore.
   ///
   /// Restore session ends automatically when no new events arrive for [idleTimeout].
-  void _beginRestoreSession({
+  _PurchaseSession _beginRestoreSession({
     required Map<String, Completer<PurchaseResult>> restoreCompleters,
     Duration acceptWindow = const Duration(days: 3650), // accept almost all
     Duration idleTimeout = const Duration(seconds: 2),
   }) {
-    _endSessionInternal(reason: 'beginRestoreSession replaces old session');
+    _endSessionInternal(reason: 'beginRestoreSession replaces old session', cause: 'replaced_by_restore');
 
     _activeSession = _PurchaseSession(
       type: _SessionType.restore,
@@ -495,25 +527,27 @@ class PurchaseManager {
       - window: $acceptWindow
       - products to restore: ${restoreCompleters.keys.join(', ')}
     ''');
+    return _activeSession!;
   }
 
-  void _endSessionInternal({required String reason}) {
+  void _endSessionInternal({required String reason, required String cause}) {
     if (_activeSession == null) return;
     LogUtil.d(() => '[PurchaseManager] endSession: $reason');
     
     // Complete any pending completers with timeout error
     final session = _activeSession!;
     if (session.completer != null && !session.completer!.isCompleted) {
-      session.completer!.completeError(
-        Exception('Purchase session ended: $reason'),
-      );
+      // That purchase is over, so a new tap must not be refused as "already
+      // in progress" (on 56 every retap was, until the user left the page).
+      for (final productId in session.productIds) {
+        _pendingPurchases.remove(productId);
+      }
+      session.completer!.completeError(PurchaseSessionEnded(cause, reason));
     }
     if (session.restoreCompleters != null) {
       for (final completer in session.restoreCompleters!.values) {
         if (!completer.isCompleted) {
-          completer.completeError(
-            Exception('Restore session ended: $reason'),
-          );
+          completer.completeError(PurchaseSessionEnded(cause, 'restore: $reason'));
         }
       }
     }
@@ -576,7 +610,7 @@ class PurchaseManager {
         if (session.type == _SessionType.restore) {
           session.touch(() {
             // auto end restore session by idle timeout
-            _endSessionInternal(reason: 'restore idle timeout');
+            _endSessionInternal(reason: 'restore idle timeout', cause: 'restore_idle');
           });
         }
 
@@ -739,7 +773,7 @@ class PurchaseManager {
     _pendingPurchases.remove(purchaseDetails.productID);
 
     // End session to clean up timers / state.
-    _endSessionInternal(reason: reason);
+    _endSessionInternal(reason: reason, cause: 'already_owned');
   }
 
   DateTime? _parseTransactionDate(String? transactionDate) {
@@ -906,6 +940,8 @@ class PurchaseManager {
       } else {
         session.completer!.complete(PurchaseResult.error(
           response.message ?? 'Purchase processing failed',
+          step: PurchaseStep.verifyFailed,
+          detail: response.detail ?? response.result.name,
         ));
       }
       // Clear pending flag (use logical id so we clear the key we set in purchaseProduct).
@@ -1031,6 +1067,8 @@ class PurchaseManager {
           } else {
             session.completer!.complete(PurchaseResult.error(
               response.message ?? 'Purchase processing failed',
+              step: PurchaseStep.verifyFailed,
+              detail: response.detail ?? response.result.name,
             ));
           }
           // Clear pending flag immediately
@@ -1104,7 +1142,13 @@ class PurchaseManager {
       }
 
       final errorMessage = purchaseDetails.error?.message ?? 'Purchase error';
-      session.completer!.complete(PurchaseResult.error(errorMessage, code: purchaseDetails.error?.code));
+      session.completer!.complete(PurchaseResult.error(
+        errorMessage,
+        code: purchaseDetails.error?.code,
+        step: PurchaseStep.billingError,
+        // Android puts the BillingResponse in the message ("BillingResponse.itemUnavailable").
+        detail: purchaseStatWord(purchaseDetails.error?.message),
+      ));
       if (productIdToClear != null) {
         _pendingPurchases.remove(productIdToClear);
         LogUtil.d(() => '[PurchaseManager] Purchase error handled, pending flag cleared for: $productIdToClear');
@@ -1150,7 +1194,7 @@ class PurchaseManager {
     _subscription?.cancel();
     _subscription = null;
 
-    _endSessionInternal(reason: 'dispose');
+    _endSessionInternal(reason: 'dispose', cause: 'dispose');
     _pendingPurchases.clear();
     SubscriptionProductPrices.instance.clear();
 
@@ -1203,7 +1247,7 @@ class PurchaseManager {
       LogUtil.d(() => '[PurchaseManager] clearPendingPurchase: completed session with canceled for: $productId');
     }
     if (_activeSession != null && _activeSession!.productIds.contains(productId)) {
-      _endSessionInternal(reason: 'clearPendingPurchase (user left checkout)');
+      _endSessionInternal(reason: 'clearPendingPurchase (user left checkout)', cause: 'left_checkout');
     }
   }
 
@@ -1273,7 +1317,7 @@ class PurchaseManager {
 
     if (_pendingPurchases[productId] == true) {
       LogUtil.w(() => '[PurchaseManager] Purchase already in progress for product: $productId');
-      return PurchaseResult.error('Purchase already in progress. Please wait...');
+      return PurchaseResult.error('Purchase already in progress. Please wait...', step: PurchaseStep.inProgress);
     }
 
     _pendingPurchases[productId] = true;
@@ -1300,7 +1344,7 @@ class PurchaseManager {
 
       final bool isAvailable = await _inAppPurchase.isAvailable();
       if (!isAvailable) {
-        completeAndClear(PurchaseResult.error('Store not available'));
+        completeAndClear(PurchaseResult.error('Store not available', step: PurchaseStep.storeUnavailable));
         return completer.future;
       }
 
@@ -1314,6 +1358,8 @@ class PurchaseManager {
       if (productDetailResponse.error != null) {
         completeAndClear(PurchaseResult.error(
           'Failed to query product details. Please try again.',
+          step: PurchaseStep.queryFailed,
+          detail: purchaseStatWord(productDetailResponse.error?.code),
         ));
         return completer.future;
       }
@@ -1321,6 +1367,7 @@ class PurchaseManager {
       if (productDetailResponse.productDetails.isEmpty) {
         completeAndClear(PurchaseResult.error(
           'Product not found. Please check if the product is configured correctly.',
+          step: PurchaseStep.productNotFound,
         ));
         return completer.future;
       }
@@ -1342,7 +1389,11 @@ class PurchaseManager {
       );
 
       if (!success) {
-        completeAndClear(PurchaseResult.error('Failed to initiate purchase. Please try again.'));
+        // The plugin drops Play's response code here, so there is no detail.
+        completeAndClear(PurchaseResult.error(
+          'Failed to initiate purchase. Please try again.',
+          step: PurchaseStep.launchFailed,
+        ));
         return completer.future;
       }
 
@@ -1352,8 +1403,8 @@ class PurchaseManager {
       // here to avoid the Future hanging forever on real hangs.
       Future.delayed(const Duration(minutes: 5), () {
         if (!completer.isCompleted) {
-          completeAndClear(PurchaseResult.error('Purchase timeout. Please try again.'));
-          _endSessionInternal(reason: 'purchase timeout');
+          completeAndClear(PurchaseResult.error('Purchase timeout. Please try again.', step: PurchaseStep.timeout));
+          _endSessionInternal(reason: 'purchase timeout', cause: 'timeout');
         }
       });
 
@@ -1370,7 +1421,11 @@ class PurchaseManager {
       if (e is PlatformException) {
         message = e.message ?? message;
       }
-      completeAndClear(PurchaseResult.error(message));
+      completeAndClear(PurchaseResult.error(
+        message,
+        step: e is PlatformException ? PurchaseStep.platformException : PurchaseStep.unexpected,
+        detail: purchaseStatWord(e is PlatformException ? e.code : e.runtimeType.toString()),
+      ));
       return completer.future;
     }
   }
@@ -1403,10 +1458,15 @@ class PurchaseManager {
         timeout > _restoreSettlingDuration ? _restoreSettlingDuration : timeout;
     final idleTimeout = settling + const Duration(seconds: 2);
 
-    _beginRestoreSession(
+    final session = _beginRestoreSession(
       restoreCompleters: restoreCompleters,
       idleTimeout: idleTimeout,
     );
+    // A purchase started meanwhile ends this session and fails these; they
+    // are read below, so don't report that as an uncaught error.
+    for (final completer in restoreCompleters.values) {
+      completer.future.ignore();
+    }
 
     await _inAppPurchase.restorePurchases();
 
@@ -1438,7 +1498,13 @@ class PurchaseManager {
         }
       }
     } finally {
-      _endSessionInternal(reason: 'restore completed');
+      // Only if it is still this restore's session. A purchase may have
+      // started while it settled (tap "Restore", go back, start the trial):
+      // ending that one too failed it while Play's sheet was open, and the
+      // payment that followed found no session (56, 2026-12-02).
+      if (identical(_activeSession, session)) {
+        _endSessionInternal(reason: 'restore completed', cause: 'restore_done');
+      }
     }
 
     return results;

@@ -8,6 +8,7 @@ import 'package:ox_common/login/circle_service.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/purchase/purchase_manager.dart';
+import 'package:ox_common/purchase/purchase_stats.dart';
 import 'package:ox_common/purchase/subscription_period.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 import 'package:ox_common/purchase/subscription_tier.dart';
@@ -55,6 +56,9 @@ class CircleCheckout {
     }
 
     PurchaseManager.instance.verifying.addListener(onVerifying);
+    // Set once Play and the relay said yes, so a later throw (naming the
+    // circle, opening the next page) isn't counted as a failed purchase step.
+    var bought = false;
     try {
       final PurchaseResult result;
       try {
@@ -62,6 +66,7 @@ class CircleCheckout {
       } finally {
         PurchaseManager.instance.verifying.removeListener(onVerifying);
       }
+      bought = result.success;
       if (!result.success) await OXLoading.dismiss();
       Analytics.instance.capture(result.success ? 'purchase_succeeded' : 'purchase_failed', {
         ...props,
@@ -74,6 +79,9 @@ class CircleCheckout {
                       ? 'expired'
                       : 'error',
         if (!result.success && result.errorCode != null) 'code': result.errorCode!,
+        // Which step it stopped at, and a fixed word narrowing it down.
+        if (!result.success && result.step != null) 'step': result.step!.key,
+        if (!result.success && result.detail != null) 'detail': result.detail!,
       });
       if (!context.mounted) return result.success;
 
@@ -102,7 +110,22 @@ class CircleCheckout {
       return false;
     } catch (e, stack) {
       LogUtil.e(() => '[CircleCheckout] purchase of "$productId" failed: $e\n$stack');
-      Analytics.instance.capture('purchase_failed', {...props, 'reason': 'exception'});
+      final String step;
+      final String? detail;
+      if (e is PurchaseSessionEnded) {
+        // The purchase was still waiting when its session was ended.
+        step = 'session_ended';
+        detail = e.cause;
+      } else {
+        step = bought ? 'after_success' : 'unexpected';
+        detail = purchaseStatWord(e.runtimeType.toString());
+      }
+      Analytics.instance.capture('purchase_failed', {
+        ...props,
+        'reason': 'exception',
+        'step': step,
+        if (detail != null) 'detail': detail,
+      });
       await OXLoading.dismiss();
       if (context.mounted) {
         CommonToast.instance.show(context, 'Failed to initiate purchase. Please try again.');

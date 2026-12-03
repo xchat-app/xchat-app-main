@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -9,6 +10,7 @@ import 'package:ox_common/login/circle_repository.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/login/login_models.dart';
 import 'package:ox_common/purchase/purchase_idempotency_manager.dart';
+import 'package:ox_common/purchase/purchase_stats.dart';
 import 'package:ox_common/purchase/subscription_platform.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 
@@ -32,11 +34,17 @@ class PurchaseProcessResponse {
     required this.result,
     this.message,
     this.verificationResult,
+    this.detail,
   });
 
   final PurchaseProcessResult result;
   final String? message;
   final PaymentVerificationResult? verificationResult;
+
+  /// Why it failed, as a fixed word for usage stats (`server_rejected`,
+  /// `network`, `no_relay_url`, `join_<LoginFailureType>`, an exception
+  /// class); never message text.
+  final String? detail;
 
   /// Returns true if processing was successful or already processed
   bool get isSuccess => 
@@ -390,6 +398,7 @@ class PurchaseService {
       return PurchaseProcessResponse(
         result: PurchaseProcessResult.serverVerificationFailed,
         message: 'Server verification failed: $e',
+        detail: _verifyFailureWord(e),
       );
     }
   }
@@ -433,6 +442,7 @@ class PurchaseService {
         result: PurchaseProcessResult.serverVerificationFailed,
         message: error,
         verificationResult: verificationResult,
+        detail: 'no_relay_url',
       );
     }
 
@@ -488,6 +498,7 @@ class PurchaseService {
         result: PurchaseProcessResult.deliveryFailed,
         message: failure.message,
         verificationResult: verificationResult,
+        detail: 'join_${failure.type.name}',
       );
     }
     
@@ -551,7 +562,31 @@ class PurchaseService {
     return PurchaseProcessResponse(
       result: PurchaseProcessResult.error,
       message: 'Failed to process purchase: $error',
+      detail: purchaseStatWord(error.runtimeType.toString()),
     );
+  }
+
+  /// Why the relay check failed, without its text: the relay's error body
+  /// is free text and can name the account.
+  static String _verifyFailureWord(Object e) {
+    if (e is SocketException ||
+        e is TimeoutException ||
+        e is HandshakeException ||
+        e is HttpException) {
+      return 'network';
+    }
+    final type = e.runtimeType.toString();
+    if (type == 'ClientException') return 'network'; // package:http
+    if (type == '_Exception') {
+      // CircleRequest throws a plain Exception for the relay's answer.
+      final text = e.toString();
+      if (text.contains('Pubkey is required') || text.contains('Private key is required')) {
+        return 'no_key';
+      }
+      if (text.contains('Failed to parse response')) return 'bad_response';
+      return 'server_rejected';
+    }
+    return purchaseStatWord(type) ?? 'other';
   }
 
   /// Process a restored purchase

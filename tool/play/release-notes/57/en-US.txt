@@ -1,0 +1,2 @@
+• Fixed: starting a free trial or subscription right after tapping "Restore Purchases" could show an error while Google Play was still open, and the circle wasn't set up after you paid.
+• Fixed: after a failed purchase, tapping again kept saying "Purchase already in progress" until you left the page.

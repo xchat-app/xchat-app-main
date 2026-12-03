@@ -1,0 +1,2 @@
+• Correction : lancer un essai gratuit ou un abonnement juste après avoir appuyé sur « Restaurer les achats » pouvait afficher une erreur alors que Google Play était encore ouvert, et le cercle n'était pas créé après le paiement.
+• Correction : après un achat échoué, appuyer de nouveau indiquait qu'un achat était déjà en cours jusqu'à ce que vous quittiez la page.

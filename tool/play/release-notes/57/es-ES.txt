@@ -1,0 +1,2 @@
+• Corregido: empezar una prueba gratuita o una suscripción justo después de pulsar «Restaurar compras» podía mostrar un error con Google Play todavía abierto, y el círculo no se creaba después de pagar.
+• Corregido: tras una compra fallida, volver a pulsar seguía diciendo que ya había una compra en curso hasta salir de la página.

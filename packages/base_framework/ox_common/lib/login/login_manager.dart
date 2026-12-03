@@ -349,6 +349,8 @@ extension LoginManagerAccount on LoginManager {
       await _tryLoginLastCircle();
 
       _notifyLoginSuccess();
+      // A purchase Play finished while the app was closed gets its circle now.
+      PurchaseManager.instance.recoverUnfinishedPurchases(source: 'login').ignore();
       return true;
 
     } catch (e) {
@@ -526,6 +528,8 @@ extension LoginManagerAccount on LoginManager {
       await _tryLoginLastCircle();
 
       _notifyLoginSuccess();
+      // A purchase Play finished while the app was closed gets its circle now.
+      PurchaseManager.instance.recoverUnfinishedPurchases(source: 'login').ignore();
       return true;
 
     } catch (e) {

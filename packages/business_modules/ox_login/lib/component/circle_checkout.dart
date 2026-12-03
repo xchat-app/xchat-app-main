@@ -1,12 +1,12 @@
-import 'package:chatcore/chat-core.dart';
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/log_util.dart';
-import 'package:ox_common/login/circle_service.dart';
-import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
+import 'package:ox_common/purchase/purchase_intent.dart';
 import 'package:ox_common/purchase/purchase_manager.dart';
 import 'package:ox_common/purchase/purchase_stats.dart';
 import 'package:ox_common/purchase/subscription_period.dart';
@@ -60,6 +60,9 @@ class CircleCheckout {
     // circle, opening the next page) isn't counted as a failed purchase step.
     var bought = false;
     try {
+      // If Play finishes this purchase after the app was closed, the circle
+      // recovered on the next start still gets this name.
+      await PurchaseIntent.remember(productId: productId, circleName: circleName);
       final PurchaseResult result;
       try {
         result = await PurchaseManager.instance.purchaseProduct(productId, useTrial: useTrial);
@@ -83,23 +86,20 @@ class CircleCheckout {
         if (!result.success && result.step != null) 'step': result.step!.key,
         if (!result.success && result.detail != null) 'detail': result.detail!,
       });
+      if (result.success) await PurchaseIntent.forget(productId);
       if (!context.mounted) return result.success;
 
       if (result.success) {
-        OXLoading.show();
-        await _applyCircleName(circleName);
-        await _waitForProfile(controller);
-        await OXLoading.dismiss();
-        if (!context.mounted) return true;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        OXNavigator.pushPage(context, (context) => CircleActivatedPage(maxUsers: tier.maxUsers));
+        await _finish(context, circleName: circleName, controller: controller, maxUsers: tier.maxUsers);
         return true;
       }
 
       final String message;
       if (result.isCanceled) {
         message = result.errorMessage ?? Localized.text('ox_login.purchase_canceled');
-      } else if (result.isAlreadyRestored) {
+      } else if (result.isAlreadyRestored || result.detail == 'itemAlreadyOwned') {
+        // itemAlreadyOwned: an earlier purchase of it is unfinished;
+        // PurchaseManager finishes it now and this page then goes on.
         message = Localized.text('ox_login.already_purchased');
       } else if (result.isSubscriptionExpired) {
         message = result.errorMessage ?? 'Subscription has expired. Please tap again to renew.';
@@ -134,20 +134,45 @@ class CircleCheckout {
     }
   }
 
-  /// The purchase joins the new circle under a name made from its relay
-  /// address. Give it the one chosen at the start. If that fails the default
-  /// stays, and it can still be renamed in the circle's settings.
-  static Future<void> _applyCircleName(String name) async {
-    final circle = LoginManager.instance.currentCircle;
-    if (circle == null || circle.name == name) return;
-    try {
-      if (CircleApi.isPaidRelay(circle.relayUrl)) {
-        await CircleMemberService.sharedInstance.updateTenant(name: name);
-      }
-      await CircleService.updateCircleName(circle.id, name);
-    } catch (e) {
-      LogUtil.e(() => '[CircleCheckout] naming the new circle "$name" failed: $e');
+  /// After a purchase went through: name the circle, wait for a new
+  /// account's profile, and open the circle-ready page.
+  static Future<void> _finish(
+    BuildContext context, {
+    required String circleName,
+    required OnboardingController? controller,
+    required int? maxUsers,
+  }) async {
+    OXLoading.show();
+    await PurchaseIntent.applyCircleName(circleName);
+    await _waitForProfile(controller);
+    await OXLoading.dismiss();
+    if (!context.mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (maxUsers != null) {
+      OXNavigator.pushPage(context, (context) => CircleActivatedPage(maxUsers: maxUsers));
     }
+  }
+
+  /// For a page that sells circles: when [PurchaseManager] recovers a
+  /// purchase Play finished after this page stopped waiting (the 5-minute
+  /// wait ran out, or the app was away in a wallet app), carry on as if the
+  /// page's own purchase had gone through. Cancel it in dispose.
+  static StreamSubscription<RecoveredPurchase> whenRecovered(
+    BuildContext context, {
+    required String circleName,
+    OnboardingController? controller,
+  }) {
+    return PurchaseManager.instance.recovered.listen((recovered) async {
+      if (!context.mounted) return;
+      // Pages are stacked (plan size, then subscribe): the top one handles it.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      // Another purchase is on Play's sheet right now: don't pull the page
+      // away under it (the recovered circle is joined all the same).
+      if (PurchaseManager.instance.isPurchaseWaiting) return;
+      // `purchase_recovered` has been counted by PurchaseManager.
+      final tier = SubscriptionRegistry.instance.tierForProductId(recovered.productId);
+      await _finish(context, circleName: circleName, controller: controller, maxUsers: tier?.maxUsers);
+    });
   }
 
   /// A new account's name goes out once its first circle connects

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ox_common/analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_chat/page/session/find_people_page.dart';
@@ -48,6 +50,7 @@ class CapacitySelectionPage extends StatefulWidget {
 class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   SubscriptionTier? _selectedTier;
   bool _isProcessing = false;
+  late final StreamSubscription<RecoveredPurchase> _recovered;
 
   late List<SubscriptionTier> _tiers;
 
@@ -88,10 +91,16 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         'prices_loaded': _tiers.any((t) => _price(t, SubscriptionPeriod.monthly).value != null),
       });
     });
+    _recovered = CircleCheckout.whenRecovered(
+      context,
+      circleName: widget.circleName,
+      controller: widget.controller,
+    );
   }
 
   @override
   void dispose() {
+    _recovered.cancel();
     // Dismissing Play's purchase sheet sends no event (see SubscribePage).
     for (final t in _tiers) {
       PurchaseManager.instance.clearPendingPurchase(_productId(t, SubscriptionPeriod.yearly));

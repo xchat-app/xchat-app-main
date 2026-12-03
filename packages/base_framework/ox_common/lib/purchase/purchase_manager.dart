@@ -3,11 +3,15 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:chatcore/chat-core.dart';
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/log_util.dart';
+import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/purchase/purchase_idempotency_manager.dart';
+import 'package:ox_common/purchase/purchase_intent.dart';
 import 'package:ox_common/purchase/subscription_product_prices.dart';
 import 'package:ox_common/purchase/subscription_trials.dart';
 import 'package:ox_common/purchase/subscription_platform.dart';
@@ -141,6 +145,17 @@ class PurchaseSessionEnded implements Exception {
   String toString() => 'Purchase session ended: $reason';
 }
 
+/// A purchase Play finished while nobody in the app was waiting for it, now
+/// confirmed with the relay and its circle joined (see
+/// [PurchaseManager.recovered]).
+class RecoveredPurchase {
+  const RecoveredPurchase({required this.productId, this.verificationResult});
+
+  /// Logical product id (loc1.level2.yearly).
+  final String productId;
+  final PaymentVerificationResult? verificationResult;
+}
+
 enum _SessionType { purchase, restore }
 
 /// Internal session used to route purchaseStream events and complete Futures.
@@ -224,6 +239,27 @@ class PurchaseManager {
   /// Dedupe retention (prevents log flood & repeated processing)
   final Duration _seenRetention = const Duration(minutes: 10);
 
+  /// Purchases Play finished with nobody waiting, recovered: a page that
+  /// sells circles can carry on as if its own purchase had gone through.
+  Stream<RecoveredPurchase> get recovered => _recovered.stream;
+  final _recovered = StreamController<RecoveredPurchase>.broadcast();
+
+  /// Purchase token → when its recovery was last tried (failures wait
+  /// [_recoveryRetry] before the next try).
+  final Map<String, DateTime> _recoveryTried = {};
+  static const _recoveryRetry = Duration(minutes: 10);
+  DateTime? _lastUnfinishedQuery;
+  AppLifecycleListener? _lifecycle;
+
+  /// Overrides for tests: whether unfinished purchases are recovered (Android
+  /// only otherwise), how Play is asked for them, and what recovering one does.
+  @visibleForTesting
+  static bool? debugRecoversUnfinished;
+  @visibleForTesting
+  static Future<List<PurchaseDetails>> Function()? debugQueryUnfinished;
+  @visibleForTesting
+  static Future<PurchaseProcessResponse?> Function(PurchaseDetails)? debugRecoverOne;
+
   PurchaseManager._();
 
   /// Initialize the purchase manager and subscribe to purchase stream.
@@ -247,6 +283,12 @@ class PurchaseManager {
 
       _isInitialized = true;
       LogUtil.d(() => 'PurchaseManager initialized successfully');
+
+      // Back from a wallet app or Play: a purchase it finished meanwhile may
+      // not have reached us (the app can be killed while away).
+      _lifecycle ??= AppLifecycleListener(
+        onResume: () => recoverUnfinishedPurchases(source: 'resume'),
+      );
 
       // Preload subscription product prices so flow pages show price immediately (no loading).
       _preloadProductDetails();
@@ -562,9 +604,17 @@ class PurchaseManager {
       List<PurchaseDetails> purchaseDetailsList,
       ) async {
     final session = _activeSession;
+    // Nobody is waiting (the purchase timed out, the page was left, or its
+    // result was already given): a purchase Play finishes now used to be
+    // dropped, and Play refunds it after three days without the circle.
+    if (_recoversUnfinished && !_isWaiting(session)) {
+      unawaited(_recoverUnfinished(purchaseDetailsList, source: 'late'));
+      return;
+    }
     if (session == null) return;
 
     _evictSeenKeys();
+    final unrouted = <PurchaseDetails>[];
 
     for (final purchaseDetails in purchaseDetailsList) {
       try {
@@ -595,6 +645,7 @@ class PurchaseManager {
             - productID: ${purchaseDetails.productID}
             - status: ${purchaseDetails.status}
           ''');
+          unrouted.add(purchaseDetails);
           continue;
         }
 
@@ -621,6 +672,128 @@ class PurchaseManager {
         LogUtil.e(() => 'Error handling purchase update: $e\n$stack');
       }
     }
+    // What the waiting purchase didn't take (an older purchase Play sent
+    // along); only an unfinished one is recovered.
+    if (_recoversUnfinished && unrouted.isNotEmpty) {
+      unawaited(_recoverUnfinished(unrouted, source: 'late'));
+    }
+  }
+
+  /// --- Unfinished purchases --------------------------------------------------
+
+  bool get _recoversUnfinished =>
+      debugRecoversUnfinished ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  /// True while a purchase sheet or a restore waits for Play's answer.
+  static bool _isWaiting(_PurchaseSession? session) {
+    if (session == null) return false;
+    if (session.type == _SessionType.restore) return true;
+    return session.completer != null && !session.completer!.isCompleted;
+  }
+
+  /// A purchase Play took that nobody here has finished: no relay has
+  /// confirmed it (the relay acknowledges it when it does), so no circle came
+  /// of it. Older purchases are all acknowledged, or Play refunded them.
+  @visibleForTesting
+  static bool isUnfinished(PurchaseDetails p) =>
+      (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored) &&
+      p.pendingCompletePurchase &&
+      p.productID.isNotEmpty;
+
+  /// Asks Play for purchases nobody finished and finishes them: called after
+  /// login and when the app comes back to the foreground. Paying in another
+  /// app (a wallet, a bank) can get this one killed meanwhile, and Play does
+  /// not send the purchase again on its own: on 2026-12-03 a trial paid
+  /// while the app was away never reached the relay.
+  /// [force] skips the 30-second spacing between asks.
+  Future<void> recoverUnfinishedPurchases({String source = 'resume', bool force = false}) async {
+    if (!_isInitialized || !_recoversUnfinished || _isWaiting(_activeSession)) return;
+    final now = DateTime.now();
+    final last = _lastUnfinishedQuery;
+    if (!force && last != null && now.difference(last) < const Duration(seconds: 30)) return;
+    _lastUnfinishedQuery = now;
+    final List<PurchaseDetails> found;
+    try {
+      found = await (debugQueryUnfinished ?? _queryUnfinished)();
+    } catch (e) {
+      LogUtil.w(() => '[PurchaseManager] asking Play for unfinished purchases failed: $e');
+      return;
+    }
+    await _recoverUnfinished(found, source: source);
+  }
+
+  Future<List<PurchaseDetails>> _queryUnfinished() async {
+    final addition = _inAppPurchase.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+    final response = await addition.queryPastPurchases();
+    if (response.error != null) {
+      LogUtil.w(() => '[PurchaseManager] queryPastPurchases: ${response.error}');
+    }
+    return response.pastPurchases;
+  }
+
+  Future<void> _recoverUnfinished(List<PurchaseDetails> purchases, {required String source}) async {
+    for (final p in purchases) {
+      if (!isUnfinished(p)) continue;
+      final token = p.verificationData.serverVerificationData;
+      final key = token.isNotEmpty ? token : _buildTxKey(p);
+      final now = DateTime.now();
+      final tried = _recoveryTried[key];
+      if (tried != null && now.difference(tried) < _recoveryRetry) continue;
+      _recoveryTried[key] = now;
+
+      PurchaseProcessResponse? response;
+      try {
+        response = await (debugRecoverOne ?? _recoverOne)(p);
+      } catch (e, stack) {
+        LogUtil.e(() => '[PurchaseManager] recovering ${p.productID} failed: $e\n$stack');
+        response = PurchaseProcessResponse(
+          result: PurchaseProcessResult.error,
+          detail: purchaseStatWord(e.runtimeType.toString()),
+        );
+      }
+      if (response == null) {
+        // Not possible yet (nobody logged in); the next login tries again.
+        _recoveryTried.remove(key);
+        continue;
+      }
+      // Play sending again a purchase this app already finished: nothing
+      // was recovered (processPurchase has acknowledged it if needed).
+      if (response.result == PurchaseProcessResult.alreadyProcessed) continue;
+
+      final logicalId = SubscriptionPlatform.instance.resolveLogicalProductId(p.productID);
+      final members = SubscriptionRegistry.instance.tierForProductId(logicalId)?.maxUsers;
+      final ok = response.result == PurchaseProcessResult.success;
+      Analytics.instance.capture('purchase_recovered', {
+        'source': source,
+        'ok': ok,
+        if (members != null) 'members': members,
+        if (!ok) 'detail': response.detail ?? response.result.name,
+      });
+      LogUtil.d(() => '[PurchaseManager] recovered ${p.productID} ($source): ${response!.result}');
+      if (response.result == PurchaseProcessResult.success) {
+        _recovered.add(RecoveredPurchase(
+          productId: logicalId,
+          verificationResult: response.verificationResult,
+        ));
+      }
+    }
+  }
+
+  /// Confirms [p] with the relay and joins its circle, named as chosen
+  /// before Play's sheet opened. Null when nobody is logged in.
+  Future<PurchaseProcessResponse?> _recoverOne(PurchaseDetails p) async {
+    if (LoginManager.instance.currentState.account == null) return null;
+    final intent = await PurchaseIntent.recall(p.productID);
+    final logicalId = SubscriptionPlatform.instance.resolveLogicalProductId(
+      p.productID,
+      pendingLogicalId: intent?.productId,
+    );
+    final response = await PurchaseService.instance.processPurchase(p, logicalProductId: logicalId);
+    if (response.result == PurchaseProcessResult.success) {
+      if (intent != null) await PurchaseIntent.applyCircleName(intent.circleName);
+      await PurchaseIntent.forget(p.productID);
+    }
+    return response;
   }
 
   bool _shouldRouteToSession(PurchaseDetails p, _PurchaseSession session) {
@@ -1153,6 +1326,12 @@ class PurchaseManager {
         _pendingPurchases.remove(productIdToClear);
         LogUtil.d(() => '[PurchaseManager] Purchase error handled, pending flag cleared for: $productIdToClear');
       }
+      // Play won't sell it again because a purchase of it is still
+      // unfinished (paid, app closed before the relay heard of it): finish
+      // that one, and the page goes on to the circle.
+      if (purchaseStatWord(purchaseDetails.error?.message) == 'itemAlreadyOwned') {
+        recoverUnfinishedPurchases(source: 'already_owned', force: true).ignore();
+      }
     }
 
     // Do NOT finish here. PurchaseService decides finish/shouldFinish policy.
@@ -1193,6 +1372,9 @@ class PurchaseManager {
   void dispose() {
     _subscription?.cancel();
     _subscription = null;
+    _lifecycle?.dispose();
+    _lifecycle = null;
+    _lastUnfinishedQuery = null;
 
     _endSessionInternal(reason: 'dispose', cause: 'dispose');
     _pendingPurchases.clear();
@@ -1205,6 +1387,10 @@ class PurchaseManager {
   }
 
   bool get isInitialized => _isInitialized;
+
+  /// True while a purchase in this app waits for Play's answer.
+  bool get isPurchaseWaiting =>
+      _activeSession?.type == _SessionType.purchase && _isWaiting(_activeSession);
 
   /// --- Public operations ----------------------------------------------------
 

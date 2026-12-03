@@ -1,4 +1,5 @@
 import 'package:ox_common/analytics/analytics.dart';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -51,6 +52,7 @@ class SubscribePage extends StatefulWidget {
 class _SubscribePageState extends State<SubscribePage> {
   late SubscriptionPeriod _selectedPeriod = widget.initialPeriod;
   bool _isProcessing = false;
+  late final StreamSubscription<RecoveredPurchase> _recovered;
 
   String _productIdFor(SubscriptionPeriod period) => SubscriptionRegistry.instance.productIdFor(
         widget.subscriptionGroupId,
@@ -96,6 +98,11 @@ class _SubscribePageState extends State<SubscribePage> {
         'prices_loaded': _yearlyPrice.value != null || _monthlyPrice.value != null,
       });
     });
+    _recovered = CircleCheckout.whenRecovered(
+      context,
+      circleName: widget.circleName,
+      controller: widget.controller,
+    );
   }
 
   Map<String, Object> _planProps() => {
@@ -106,6 +113,7 @@ class _SubscribePageState extends State<SubscribePage> {
 
   @override
   void dispose() {
+    _recovered.cancel();
     // Dismissing Play's purchase sheet sends no event, so a pending purchase
     // would otherwise stick and the next attempt report "already in progress".
     PurchaseManager.instance.clearPendingPurchase(_yearlyProductId);

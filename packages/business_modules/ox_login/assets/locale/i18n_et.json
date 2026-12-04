@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Ainult sinu inimesed.",
   "welcome_slide_3_line_2": "Ainult kutsega.",
   "welcome_slide_4_line_1": "Sinu enda server.",
-  "welcome_slide_4_line_2": "Kustuta millal tahes."
+  "welcome_slide_4_line_2": "Kustuta millal tahes.",
+  "start_or_join_title": "Tere, {name}! Kuidas soovid alustada?",
+  "start_or_join_desc": "Kellegi teise ringiga liitumine on tasuta. Maksad ainult siis, kui lood oma ringi.",
+  "start_own_circle": "Loon oma ringi",
+  "start_own_circle_desc": "Anna sellele nimi, vali suurus, kutsu oma inimesed. Nad liituvad tasuta.",
+  "have_invite_desc": "Keegi on sulle juba ringi loonud? Skanni tema QR-kood või kleebi link.",
+  "trial_enabled": "Tasuta prooviperiood aktiveeritud",
+  "trial_today": "Täna",
+  "trial_days_full_access": "{days} päeva tasuta, täielik juurdepääs",
+  "trial_first_payment": "Esimene makse, uueneb igal aastal",
+  "trial_cancel_before": "Tühista Google Plays enne {date} ja sinult tasu ei võeta.",
+  "play_unavailable_title": "Google Play ei saa praegu selles telefonis makseid vastu võtta",
+  "play_unavailable_desc": "Seega ei saa siin veel ringi luua. Kui keegi sind kutsus, saad ikkagi tema ringiga liituda. Liitumine on tasuta.",
+  "join_with_invite": "Liitu kutsega",
+  "try_again": "Proovi uuesti",
+  "start_free_trial_short": "Alusta tasuta prooviperioodi"
 }

@@ -230,5 +230,20 @@
   "welcome_slide_3_line_1": "Just your people.",
   "welcome_slide_3_line_2": "Invite only.",
   "welcome_slide_4_line_1": "Your own server.",
-  "welcome_slide_4_line_2": "Wipe it anytime."
+  "welcome_slide_4_line_2": "Wipe it anytime.",
+  "start_or_join_title": "Hi {name}, how do you want to start?",
+  "start_or_join_desc": "Joining someone's circle is free. You only pay if you start your own.",
+  "start_own_circle": "Start my own circle",
+  "start_own_circle_desc": "Name it, choose its size, invite your people. They join free.",
+  "have_invite_desc": "Someone already made a circle for you? Scan their QR code or paste the link.",
+  "trial_enabled": "Free trial enabled",
+  "trial_today": "Today",
+  "trial_days_full_access": "{days} days free, full access",
+  "trial_first_payment": "First payment, renews yearly",
+  "trial_cancel_before": "Cancel in Google Play before {date} and you won't be charged.",
+  "play_unavailable_title": "Google Play can't take payments on this phone right now",
+  "play_unavailable_desc": "So a circle can't be started here yet. If someone invited you, you can still join their circle. Joining is free.",
+  "join_with_invite": "Join with an invite",
+  "try_again": "Try again",
+  "start_free_trial_short": "Start free trial"
 }

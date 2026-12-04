@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "大切な人だけ。",
   "welcome_slide_3_line_2": "招待制。",
   "welcome_slide_4_line_1": "自分専用のサーバー。",
-  "welcome_slide_4_line_2": "いつでも消去。"
+  "welcome_slide_4_line_2": "いつでも消去。",
+  "start_or_join_title": "こんにちは、{name}さん。どう始めますか？",
+  "start_or_join_desc": "誰かのサークルへの参加は無料です。料金がかかるのは、自分のサークルを始める場合だけです。",
+  "start_own_circle": "自分のサークルを始める",
+  "start_own_circle_desc": "名前を付けてサイズを選び、仲間を招待しましょう。招待された人は無料で参加できます。",
+  "have_invite_desc": "誰かがすでにサークルを作ってくれましたか？相手のQRコードをスキャンするか、リンクを貼り付けてください。",
+  "trial_enabled": "無料トライアルが有効です",
+  "trial_today": "今日",
+  "trial_days_full_access": "{days}日間無料・全機能を利用可能",
+  "trial_first_payment": "初回のお支払い・以降は毎年更新",
+  "trial_cancel_before": "{date}より前にGoogle Playで解約すれば、料金は請求されません。",
+  "play_unavailable_title": "現在この端末では、Google Playでお支払いができません",
+  "play_unavailable_desc": "そのため、ここではまだサークルを始められません。招待を受けている場合は、相手のサークルに参加できます。参加は無料です。",
+  "join_with_invite": "招待で参加する",
+  "try_again": "もう一度試す",
+  "start_free_trial_short": "無料トライアルを開始"
 }

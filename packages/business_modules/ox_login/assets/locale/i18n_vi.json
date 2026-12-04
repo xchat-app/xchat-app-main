@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Chỉ người của bạn.",
   "welcome_slide_3_line_2": "Chỉ qua lời mời.",
   "welcome_slide_4_line_1": "Máy chủ của riêng bạn.",
-  "welcome_slide_4_line_2": "Xóa bất cứ lúc nào."
+  "welcome_slide_4_line_2": "Xóa bất cứ lúc nào.",
+  "start_or_join_title": "Chào {name}, bạn muốn bắt đầu thế nào?",
+  "start_or_join_desc": "Tham gia vòng tròn của người khác là miễn phí. Bạn chỉ trả phí nếu tự tạo vòng tròn của mình.",
+  "start_own_circle": "Tạo vòng tròn của riêng tôi",
+  "start_own_circle_desc": "Đặt tên, chọn quy mô rồi mời người thân quen. Họ tham gia miễn phí.",
+  "have_invite_desc": "Đã có người tạo vòng tròn cho bạn? Quét mã QR của họ hoặc dán liên kết.",
+  "trial_enabled": "Đã kích hoạt dùng thử miễn phí",
+  "trial_today": "Hôm nay",
+  "trial_days_full_access": "Miễn phí {days} ngày, dùng đầy đủ tính năng",
+  "trial_first_payment": "Thanh toán lần đầu, gia hạn hằng năm",
+  "trial_cancel_before": "Hủy trên Google Play trước ngày {date} thì bạn sẽ không bị tính phí.",
+  "play_unavailable_title": "Hiện Google Play không thể nhận thanh toán trên điện thoại này",
+  "play_unavailable_desc": "Vì vậy chưa thể tạo vòng tròn ở đây. Nếu có người mời bạn, bạn vẫn có thể tham gia vòng tròn của họ. Tham gia là miễn phí.",
+  "join_with_invite": "Tham gia bằng lời mời",
+  "try_again": "Thử lại",
+  "start_free_trial_short": "Bắt đầu dùng thử miễn phí"
 }

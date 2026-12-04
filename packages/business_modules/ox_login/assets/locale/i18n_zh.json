@@ -230,5 +230,20 @@
   "welcome_slide_3_line_1": "只有你的人。",
   "welcome_slide_3_line_2": "仅限邀请。",
   "welcome_slide_4_line_1": "你自己的服务器。",
-  "welcome_slide_4_line_2": "随时清空。"
+  "welcome_slide_4_line_2": "随时清空。",
+  "start_or_join_title": "嗨，{name}，你想怎么开始？",
+  "start_or_join_desc": "加入别人的圈子是免费的。只有自己创建圈子才需要付费。",
+  "start_own_circle": "创建我自己的圈子",
+  "start_own_circle_desc": "起个名字，选好人数，邀请你的亲友。他们免费加入。",
+  "have_invite_desc": "已经有人为你建好了圈子？扫描对方的二维码，或粘贴链接。",
+  "trial_enabled": "已启用免费试用",
+  "trial_today": "今天",
+  "trial_days_full_access": "免费 {days} 天，全部功能可用",
+  "trial_first_payment": "首次付款，之后每年续订",
+  "trial_cancel_before": "{date}前在 Google Play 取消就不会扣费。",
+  "play_unavailable_title": "这台手机暂时无法使用 Google Play 付款",
+  "play_unavailable_desc": "所以暂时无法在这里创建圈子。如果有人邀请了你，你仍然可以加入对方的圈子，加入是免费的。",
+  "join_with_invite": "通过邀请加入",
+  "try_again": "重试",
+  "start_free_trial_short": "开始免费试用"
 }

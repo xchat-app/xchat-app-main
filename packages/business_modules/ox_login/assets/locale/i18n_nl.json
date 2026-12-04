@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Alleen je eigen mensen.",
   "welcome_slide_3_line_2": "Alleen op uitnodiging.",
   "welcome_slide_4_line_1": "Je eigen server.",
-  "welcome_slide_4_line_2": "Wis het wanneer je wilt."
+  "welcome_slide_4_line_2": "Wis het wanneer je wilt.",
+  "start_or_join_title": "Hoi {name}, hoe wil je beginnen?",
+  "start_or_join_desc": "Meedoen met iemands cirkel is gratis. Je betaalt alleen als je er zelf een start.",
+  "start_own_circle": "Mijn eigen cirkel starten",
+  "start_own_circle_desc": "Geef hem een naam, kies de grootte en nodig je mensen uit. Zij doen gratis mee.",
+  "have_invite_desc": "Heeft iemand al een cirkel voor je gemaakt? Scan hun QR-code of plak de link.",
+  "trial_enabled": "Gratis proefperiode actief",
+  "trial_today": "Vandaag",
+  "trial_days_full_access": "{days} dagen gratis, volledige toegang",
+  "trial_first_payment": "Eerste betaling, wordt jaarlijks verlengd",
+  "trial_cancel_before": "Zeg vóór {date} op in Google Play en je betaalt niets.",
+  "play_unavailable_title": "Google Play kan op deze telefoon nu geen betalingen verwerken",
+  "play_unavailable_desc": "Daarom kun je hier nog geen cirkel starten. Heeft iemand je uitgenodigd? Dan kun je nog steeds meedoen met diens cirkel. Meedoen is gratis.",
+  "join_with_invite": "Meedoen via uitnodiging",
+  "try_again": "Opnieuw proberen",
+  "start_free_trial_short": "Start gratis proefperiode"
 }

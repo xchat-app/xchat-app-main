@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Rien que vos proches.",
   "welcome_slide_3_line_2": "Sur invitation.",
   "welcome_slide_4_line_1": "Votre propre serveur.",
-  "welcome_slide_4_line_2": "Effacez-le quand vous voulez."
+  "welcome_slide_4_line_2": "Effacez-le quand vous voulez.",
+  "start_or_join_title": "Bonjour {name}, comment voulez-vous commencer ?",
+  "start_or_join_desc": "Rejoindre le cercle de quelqu'un est gratuit. Vous ne payez que si vous créez le vôtre.",
+  "start_own_circle": "Créer mon propre cercle",
+  "start_own_circle_desc": "Nommez-le, choisissez sa taille, invitez vos proches. Ils le rejoignent gratuitement.",
+  "have_invite_desc": "Quelqu'un a déjà créé un cercle pour vous ? Scannez son QR code ou collez le lien.",
+  "trial_enabled": "Essai gratuit activé",
+  "trial_today": "Aujourd'hui",
+  "trial_days_full_access": "{days} jours gratuits, accès complet",
+  "trial_first_payment": "Premier paiement, renouvelé chaque année",
+  "trial_cancel_before": "Résiliez dans Google Play avant le {date} et vous ne serez pas débité.",
+  "play_unavailable_title": "Google Play ne peut pas accepter de paiements sur ce téléphone pour le moment",
+  "play_unavailable_desc": "Vous ne pouvez donc pas encore créer de cercle ici. Si quelqu'un vous a invité, vous pouvez quand même rejoindre son cercle. Rejoindre un cercle est gratuit.",
+  "join_with_invite": "Rejoindre avec une invitation",
+  "try_again": "Réessayer",
+  "start_free_trial_short": "Commencer l'essai gratuit"
 }

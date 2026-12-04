@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Només la teva gent.",
   "welcome_slide_3_line_2": "Només amb invitació.",
   "welcome_slide_4_line_1": "El teu propi servidor.",
-  "welcome_slide_4_line_2": "Esborra'l quan vulguis."
+  "welcome_slide_4_line_2": "Esborra'l quan vulguis.",
+  "start_or_join_title": "Hola, {name}! Com vols començar?",
+  "start_or_join_desc": "Unir-se al cercle d'algú és gratis. Només pagues si en crees un de teu.",
+  "start_own_circle": "Crear el meu propi cercle",
+  "start_own_circle_desc": "Posa-li nom, tria'n la mida i convida la teva gent. S'hi uneixen gratis.",
+  "have_invite_desc": "Algú ja t'ha creat un cercle? Escaneja el seu codi QR o enganxa l'enllaç.",
+  "trial_enabled": "Prova gratuïta activada",
+  "trial_today": "Avui",
+  "trial_days_full_access": "{days} dies gratis, accés complet",
+  "trial_first_payment": "Primer pagament, es renova cada any",
+  "trial_cancel_before": "Cancel·la a Google Play abans del dia {date} i no se't cobrarà res.",
+  "play_unavailable_title": "Google Play no pot acceptar pagaments en aquest telèfon ara mateix",
+  "play_unavailable_desc": "Per tant, encara no es pot crear un cercle aquí. Si algú t'ha convidat, igualment pots unir-te al seu cercle. Unir-s'hi és gratis.",
+  "join_with_invite": "Uneix-te amb una invitació",
+  "try_again": "Torna-ho a provar",
+  "start_free_trial_short": "Comença la prova gratuïta"
 }

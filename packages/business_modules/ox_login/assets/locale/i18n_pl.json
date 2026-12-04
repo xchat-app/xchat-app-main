@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Tylko twoi ludzie.",
   "welcome_slide_3_line_2": "Tylko z zaproszenia.",
   "welcome_slide_4_line_1": "Twój własny serwer.",
-  "welcome_slide_4_line_2": "Wymaż w każdej chwili."
+  "welcome_slide_4_line_2": "Wymaż w każdej chwili.",
+  "start_or_join_title": "Cześć, {name}! Jak chcesz zacząć?",
+  "start_or_join_desc": "Dołączenie do czyjegoś kręgu jest bezpłatne. Płacisz tylko wtedy, gdy zakładasz własny.",
+  "start_own_circle": "Załóż własny krąg",
+  "start_own_circle_desc": "Nadaj mu nazwę, wybierz rozmiar i zaproś bliskich. Dołączają za darmo.",
+  "have_invite_desc": "Ktoś już założył dla Ciebie krąg? Zeskanuj jego kod QR lub wklej link.",
+  "trial_enabled": "Darmowy okres próbny aktywny",
+  "trial_today": "Dzisiaj",
+  "trial_days_full_access": "{days} dni za darmo, pełny dostęp",
+  "trial_first_payment": "Pierwsza płatność, odnawia się co roku",
+  "trial_cancel_before": "Anuluj w Google Play przed {date}, a nic nie zostanie pobrane.",
+  "play_unavailable_title": "Google Play nie może teraz przyjmować płatności na tym telefonie",
+  "play_unavailable_desc": "Dlatego nie możesz jeszcze założyć tu kręgu. Jeśli ktoś Cię zaprosił, nadal możesz dołączyć do jego kręgu. Dołączenie jest bezpłatne.",
+  "join_with_invite": "Dołącz przez zaproszenie",
+  "try_again": "Spróbuj ponownie",
+  "start_free_trial_short": "Rozpocznij darmowy okres próbny"
 }

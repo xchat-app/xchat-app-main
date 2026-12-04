@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Jen vaši lidé.",
   "welcome_slide_3_line_2": "Jen na pozvání.",
   "welcome_slide_4_line_1": "Váš vlastní server.",
-  "welcome_slide_4_line_2": "Kdykoli vymažte."
+  "welcome_slide_4_line_2": "Kdykoli vymažte.",
+  "start_or_join_title": "Vítejte, {name}! Jak chcete začít?",
+  "start_or_join_desc": "Připojení ke kruhu někoho jiného je zdarma. Platíte jen tehdy, když založíte vlastní.",
+  "start_own_circle": "Založit vlastní kruh",
+  "start_own_circle_desc": "Pojmenujte ho, zvolte velikost a pozvěte své lidi. Připojí se zdarma.",
+  "have_invite_desc": "Někdo už pro vás kruh vytvořil? Naskenujte jeho QR kód nebo vložte odkaz.",
+  "trial_enabled": "Zkušební verze zdarma aktivována",
+  "trial_today": "Dnes",
+  "trial_days_full_access": "{days} dní zdarma, plný přístup",
+  "trial_first_payment": "První platba, obnovuje se každý rok",
+  "trial_cancel_before": "Zrušte v Google Play před {date} a nic se nestrhne.",
+  "play_unavailable_title": "Google Play teď na tomto telefonu nemůže přijímat platby",
+  "play_unavailable_desc": "Proto zde zatím nelze založit kruh. Pokud vás někdo pozval, můžete se k jeho kruhu i tak připojit. Připojení je zdarma.",
+  "join_with_invite": "Připojit se s pozvánkou",
+  "try_again": "Zkusit znovu",
+  "start_free_trial_short": "Začít zkušební verzi zdarma"
 }

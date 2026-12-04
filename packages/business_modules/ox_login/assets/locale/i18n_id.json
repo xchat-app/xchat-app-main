@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Hanya orang-orangmu.",
   "welcome_slide_3_line_2": "Hanya lewat undangan.",
   "welcome_slide_4_line_1": "Server milikmu sendiri.",
-  "welcome_slide_4_line_2": "Hapus kapan saja."
+  "welcome_slide_4_line_2": "Hapus kapan saja.",
+  "start_or_join_title": "Hai {name}, mau mulai dengan cara apa?",
+  "start_or_join_desc": "Bergabung ke lingkaran orang lain itu gratis. Kamu hanya membayar jika membuat lingkaranmu sendiri.",
+  "start_own_circle": "Buat lingkaranku sendiri",
+  "start_own_circle_desc": "Beri nama, pilih ukurannya, undang orang-orangmu. Mereka bergabung gratis.",
+  "have_invite_desc": "Seseorang sudah membuatkan lingkaran untukmu? Pindai kode QR-nya atau tempel tautannya.",
+  "trial_enabled": "Uji coba gratis aktif",
+  "trial_today": "Hari ini",
+  "trial_days_full_access": "Gratis {days} hari, akses penuh",
+  "trial_first_payment": "Pembayaran pertama, diperpanjang setiap tahun",
+  "trial_cancel_before": "Batalkan di Google Play sebelum {date} dan kamu tidak akan ditagih.",
+  "play_unavailable_title": "Google Play saat ini tidak bisa menerima pembayaran di ponsel ini",
+  "play_unavailable_desc": "Jadi lingkaran belum bisa dibuat di sini. Jika seseorang mengundangmu, kamu tetap bisa bergabung ke lingkarannya. Bergabung itu gratis.",
+  "join_with_invite": "Gabung dengan undangan",
+  "try_again": "Coba lagi",
+  "start_free_trial_short": "Mulai uji coba gratis"
 }

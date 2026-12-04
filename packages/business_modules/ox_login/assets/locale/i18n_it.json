@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Solo la tua gente.",
   "welcome_slide_3_line_2": "Solo su invito.",
   "welcome_slide_4_line_1": "Il tuo server.",
-  "welcome_slide_4_line_2": "Cancellalo quando vuoi."
+  "welcome_slide_4_line_2": "Cancellalo quando vuoi.",
+  "start_or_join_title": "Ciao {name}, come vuoi iniziare?",
+  "start_or_join_desc": "Entrare nel cerchio di qualcuno è gratis. Paghi solo se ne crei uno tuo.",
+  "start_own_circle": "Crea il mio cerchio",
+  "start_own_circle_desc": "Dagli un nome, scegli quanto è grande e invita chi vuoi. Entrano gratis.",
+  "have_invite_desc": "Qualcuno ha già creato un cerchio per te? Scansiona il suo codice QR o incolla il link.",
+  "trial_enabled": "Prova gratuita attivata",
+  "trial_today": "Oggi",
+  "trial_days_full_access": "{days} giorni gratis, accesso completo",
+  "trial_first_payment": "Primo pagamento, si rinnova ogni anno",
+  "trial_cancel_before": "Annulla su Google Play prima del giorno {date} e non ti verrà addebitato nulla.",
+  "play_unavailable_title": "Al momento Google Play non può accettare pagamenti su questo telefono",
+  "play_unavailable_desc": "Per questo qui non puoi ancora creare un cerchio. Se qualcuno ti ha invitato, puoi comunque entrare nel suo cerchio. Entrare è gratis.",
+  "join_with_invite": "Entra con un invito",
+  "try_again": "Riprova",
+  "start_free_trial_short": "Inizia la prova gratuita"
 }

@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Kun dine egne.",
   "welcome_slide_3_line_2": "Kun med invitation.",
   "welcome_slide_4_line_1": "Din egen server.",
-  "welcome_slide_4_line_2": "Slet den når som helst."
+  "welcome_slide_4_line_2": "Slet den når som helst.",
+  "start_or_join_title": "Hej {name}, hvordan vil du starte?",
+  "start_or_join_desc": "Det er gratis at blive medlem af en andens cirkel. Du betaler kun, hvis du starter din egen.",
+  "start_own_circle": "Start min egen cirkel",
+  "start_own_circle_desc": "Giv den et navn, vælg størrelsen, og inviter dine folk. De er med gratis.",
+  "have_invite_desc": "Har nogen allerede lavet en cirkel til dig? Scan deres QR-kode, eller indsæt linket.",
+  "trial_enabled": "Gratis prøveperiode aktiveret",
+  "trial_today": "I dag",
+  "trial_days_full_access": "{days} dage gratis, fuld adgang",
+  "trial_first_payment": "Første betaling, fornyes årligt",
+  "trial_cancel_before": "Opsig i Google Play før {date}, så bliver du ikke opkrævet.",
+  "play_unavailable_title": "Google Play kan ikke modtage betalinger på denne telefon lige nu",
+  "play_unavailable_desc": "Derfor kan der ikke startes en cirkel her endnu. Hvis nogen har inviteret dig, kan du stadig blive medlem af deres cirkel. Det er gratis at blive medlem.",
+  "join_with_invite": "Deltag med en invitation",
+  "try_again": "Prøv igen",
+  "start_free_trial_short": "Start gratis prøveperiode"
 }

@@ -12,6 +12,7 @@ import 'package:ox_common/purchase/subscription_product_prices.dart';
 import 'package:ox_common/purchase/subscription_registry.dart';
 import 'package:ox_common/purchase/subscription_tier.dart';
 import 'package:ox_common/purchase/subscription_trials.dart';
+import 'package:ox_common/purchase/zero_price.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_localizable/ox_localizable.dart';
 
@@ -24,10 +25,11 @@ import 'subscribe_page.dart';
 /// is shown once, for the chosen size, where it is paid.
 ///
 /// When Play offers this account a free trial, this page is also where it
-/// starts: the line above the button says what the chosen size costs once
-/// the trial ends, the button starts the trial, and "Pay monthly instead"
-/// leads to [SubscribePage]. Without a trial it is a step before
-/// [SubscribePage], which shows the prices.
+/// starts: above the button a timeline says what is free today and on which
+/// date the chosen size is first charged, the button starts the trial, and
+/// "Pay monthly instead" leads to [SubscribePage]. Without a trial it is a
+/// step before [SubscribePage], which shows the prices. When Play has no
+/// prices for this phone at all, it says so and offers the invite instead.
 class CapacitySelectionPage extends StatefulWidget {
   const CapacitySelectionPage({
     super.key,
@@ -51,6 +53,15 @@ class CapacitySelectionPage extends StatefulWidget {
 class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   SubscriptionTier? _selectedTier;
   bool _isProcessing = false;
+
+  /// Play has answered the first price query (prices or not).
+  bool _pricesChecked = false;
+
+  /// "Try again" asked Play for the prices once more and it hasn't answered.
+  bool _retrying = false;
+
+  /// On the chosen size's card, to scroll it into view on a small phone.
+  final GlobalKey _selectedCardKey = GlobalKey();
   late final StreamSubscription<RecoveredPurchase> _recovered;
 
   late List<SubscriptionTier> _tiers;
@@ -71,6 +82,15 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
 
   int? get _trialDays => _selectedTier == null ? null : _trialDaysFor(_selectedTier!);
 
+  /// Play answered with no price for any size: billing isn't available on
+  /// this phone (no Google account, or Play doesn't sell here), so a circle
+  /// can't be bought, only joined.
+  bool get _noPrices =>
+      _pricesChecked &&
+      !_tiers.any((t) =>
+          _price(t, SubscriptionPeriod.monthly).value != null ||
+          _price(t, SubscriptionPeriod.yearly).value != null);
+
   late final Listenable _offerChanges = Listenable.merge([
     for (final t in _tiers) ...[
       _price(t, SubscriptionPeriod.monthly),
@@ -87,6 +107,10 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         ? null
         : (_tiers.length > 1 ? _tiers[1] : _tiers[0]);
     PurchaseManager.instance.refreshAllPrices().whenComplete(() {
+      if (mounted) {
+        setState(() => _pricesChecked = true);
+        _showSelectedCard();
+      }
       Analytics.instance.capture('plan_size_viewed', {
         'trial': _trialDays != null,
         'entry': PurchaseEntry.label(onboarding: widget.controller != null),
@@ -117,10 +141,28 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     return ValueListenableBuilder<bool>(
       valueListenable: PurchaseManager.instance.verifying,
       builder: (_, verifying, child) => PopScope(canPop: !verifying, child: child!),
+      // The sizes scroll above the bottom block rather than under it: with
+      // the trial timeline it is tall enough to hide the chosen size on a
+      // small phone.
       child: CLScaffold(
         appBar: CLAppBar(),
-        body: _buildBody(),
-        bottomWidget: _buildBottom(),
+        body: Column(
+          children: [
+            Expanded(child: _buildBody()),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  CLLayout.horizontalPadding,
+                  0,
+                  CLLayout.horizontalPadding,
+                  12.px,
+                ),
+                child: _buildBottom(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -155,7 +197,9 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
           SizedBox(height: 28.px),
           ListenableBuilder(
             listenable: _offerChanges,
-            builder: (_, __) => _buildCapacityOptions(),
+            builder: (_, __) => _noPrices
+                ? Opacity(opacity: 0.5, child: IgnorePointer(child: _buildCapacityOptions()))
+                : _buildCapacityOptions(),
           ),
         ],
       ),
@@ -175,14 +219,31 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     }
   }
 
+  /// Once the bottom block has grown (trial timeline or no-Play notice), a
+  /// small phone may have pushed the preselected size below it.
+  void _showSelectedCard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final card = _selectedCardKey.currentContext;
+      if (card == null) return;
+      Scrollable.ensureVisible(
+        card,
+        duration: const Duration(milliseconds: 250),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
   Widget _buildCapacityOptions() {
     return Column(
       children: [
         for (int i = 0; i < _tiers.length; i++) ...[
           if (i > 0) SizedBox(height: 14.px),
-          _buildCapacityOption(
-            tier: _tiers[i],
-            isPopular: _tiers[i].id == SubscriptionTierIds.family,
+          KeyedSubtree(
+            key: _tiers[i].id == _selectedTier?.id ? _selectedCardKey : null,
+            child: _buildCapacityOption(
+              tier: _tiers[i],
+              isPopular: _tiers[i].id == SubscriptionTierIds.family,
+            ),
           ),
         ],
       ],
@@ -324,33 +385,34 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     return ListenableBuilder(
       listenable: _offerChanges,
       builder: (_, __) {
+        if (_noPrices || _retrying) return _buildPlayUnavailable();
         final trialDays = _trialDays;
         final yearlyPrice = _selectedTier == null ? null : _price(_selectedTier!, SubscriptionPeriod.yearly).value;
+        // A new account chose between starting a circle and using an invite
+        // right after its name (StartOrJoinPage); others still get the link.
+        final showInvite = widget.controller == null;
         return Padding(
           padding: EdgeInsets.only(bottom: trialDays != null ? 0 : 16.px),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildInviteLink(),
-              SizedBox(height: 4.px),
+              if (showInvite) ...[
+                _buildInviteLink(),
+                SizedBox(height: 4.px),
+              ] else
+                SizedBox(height: 8.px),
               if (trialDays != null && yearlyPrice != null) ...[
                 // A trial must say how long it lasts, what it costs after,
-                // and how to avoid being charged, before it starts.
-                CLText.bodySmall(
-                  Localized.text('ox_login.trial_then_price')
-                      .replaceAll('{days}', '$trialDays')
-                      .replaceAll('{price}', yearlyPrice),
-                  colorToken: ColorToken.onSurfaceVariant,
-                  textAlign: TextAlign.center,
-                  maxLines: null,
-                ),
-                SizedBox(height: 4.px),
+                // how often, and how to avoid being charged, before it
+                // starts; the charge as visible as the free part.
+                _buildTrialTimeline(trialDays, yearlyPrice),
+                SizedBox(height: 8.px),
                 CircleCheckout.termsLinks(context),
                 SizedBox(height: 12.px),
                 CLButton.filled(
                   text: _isProcessing
                       ? Localized.text('ox_usercenter.processing')
-                      : Localized.text('ox_login.start_free_trial').replaceAll('{days}', '$trialDays'),
+                      : Localized.text('ox_login.start_free_trial_short'),
                   onTap: _isProcessing || _selectedTier == null ? null : _startTrial,
                   expanded: true,
                   height: 50.px,
@@ -387,6 +449,193 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         );
       },
     );
+  }
+
+  /// "Free trial enabled", then two rows: today free, and the date the
+  /// chosen size is first charged with its yearly price.
+  Widget _buildTrialTimeline(int days, String yearlyPrice) {
+    final accent = ColorToken.xChat.of(context);
+    final rail = ColorToken.onSurfaceVariant.of(context).withValues(alpha: 0.3);
+    final date = MaterialLocalizations.of(context)
+        .formatShortMonthDay(DateTime.now().add(Duration(days: days)));
+
+    Widget row({required bool today, required String when, required String what, required String amount}) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 16.px,
+              child: Column(
+                children: [
+                  SizedBox(height: 4.px),
+                  Container(
+                    width: 12.px,
+                    height: 12.px,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: today ? accent : null,
+                      border: today ? null : Border.all(color: accent, width: 2),
+                    ),
+                  ),
+                  if (today) Expanded(child: Container(width: 2, color: rail)),
+                ],
+              ),
+            ),
+            SizedBox(width: 10.px),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: today ? 12.px : 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CLText.bodyMedium(when, colorToken: ColorToken.onSurface, isBold: true),
+                    SizedBox(height: 2.px),
+                    CLText.bodySmall(what, colorToken: ColorToken.onSurfaceVariant, maxLines: null),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(width: 8.px),
+            CLText.bodyMedium(amount, colorToken: ColorToken.onSurface, isBold: true),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(16.px, 14.px, 16.px, 12.px),
+      decoration: BoxDecoration(
+        color: ColorToken.cardContainer.of(context),
+        borderRadius: BorderRadius.circular(18.px),
+        border: Border.all(color: ColorToken.onSurfaceVariant.of(context).withValues(alpha: 0.15)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 24.px,
+                height: 24.px,
+                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                child: Icon(Icons.check_rounded, color: Colors.white, size: 16.px),
+              ),
+              SizedBox(width: 10.px),
+              Expanded(
+                child: CLText.titleSmall(
+                  Localized.text('ox_login.trial_enabled'),
+                  colorToken: ColorToken.onSurface,
+                  isBold: true,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.px),
+          row(
+            today: true,
+            when: Localized.text('ox_login.trial_today'),
+            what: Localized.text('ox_login.trial_days_full_access').replaceAll('{days}', '$days'),
+            amount: zeroPriceLike(yearlyPrice),
+          ),
+          row(
+            today: false,
+            when: date,
+            what: Localized.text('ox_login.trial_first_payment'),
+            amount: '$yearlyPrice${Localized.text('ox_login.per_year')}',
+          ),
+          SizedBox(height: 10.px),
+          CLText.bodySmall(
+            Localized.text('ox_login.trial_cancel_before').replaceAll('{date}', date),
+            colorToken: ColorToken.onSurfaceVariant,
+            maxLines: null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Play has no prices for this phone: say so, and offer the invite, which
+  /// costs nothing. "Try again" asks Play once more.
+  Widget _buildPlayUnavailable() {
+    final accent = ColorToken.xChat.of(context);
+    return Padding(
+      padding: EdgeInsets.only(top: 8.px, bottom: 8.px),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.px),
+            decoration: BoxDecoration(
+              color: ColorToken.cardContainer.of(context),
+              borderRadius: BorderRadius.circular(18.px),
+              border: Border.all(color: Colors.orange.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36.px,
+                  height: 36.px,
+                  decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.18), shape: BoxShape.circle),
+                  child: Icon(Icons.credit_card_off_rounded, color: Colors.orange.shade800, size: 20.px),
+                ),
+                SizedBox(width: 12.px),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CLText.titleSmall(
+                        Localized.text('ox_login.play_unavailable_title'),
+                        colorToken: ColorToken.onSurface,
+                        isBold: true,
+                        maxLines: null,
+                      ),
+                      SizedBox(height: 4.px),
+                      CLText.bodySmall(
+                        Localized.text('ox_login.play_unavailable_desc'),
+                        colorToken: ColorToken.onSurfaceVariant,
+                        maxLines: null,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.px),
+          CLButton.filled(
+            text: Localized.text('ox_login.join_with_invite'),
+            expanded: true,
+            height: 50.px,
+            onTap: () {
+              Analytics.instance.capture('have_invite_tapped', {'from': 'no_play'});
+              OXNavigator.pushPage(
+                context,
+                (context) => const FindPeoplePage(joinCircleMode: true),
+              );
+            },
+          ),
+          CLButton.text(
+            text: _retrying ? Localized.text('ox_usercenter.processing') : Localized.text('ox_login.try_again'),
+            color: accent,
+            expanded: true,
+            onTap: _retrying ? null : _retryPrices,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _retryPrices() {
+    setState(() => _retrying = true);
+    Analytics.instance.capture('play_prices_retry');
+    PurchaseManager.instance.refreshAllPrices().whenComplete(() {
+      if (mounted) setState(() => _retrying = false);
+    });
   }
 
   Future<void> _startTrial() async {

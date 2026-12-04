@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Tikai tavi cilvēki.",
   "welcome_slide_3_line_2": "Tikai ar uzaicinājumu.",
   "welcome_slide_4_line_1": "Tavs paša serveris.",
-  "welcome_slide_4_line_2": "Izdzēs jebkurā laikā."
+  "welcome_slide_4_line_2": "Izdzēs jebkurā laikā.",
+  "start_or_join_title": "Sveiki, {name}! Kā vēlies sākt?",
+  "start_or_join_desc": "Pievienoties kāda cita aplim ir bez maksas. Tu maksā tikai tad, ja izveido savu.",
+  "start_own_circle": "Izveidot savu apli",
+  "start_own_circle_desc": "Nosauc to, izvēlies lielumu un uzaicini savējos. Viņi pievienojas bez maksas.",
+  "have_invite_desc": "Kāds jau ir izveidojis tev apli? Noskenē viņa QR kodu vai ielīmē saiti.",
+  "trial_enabled": "Bezmaksas izmēģinājums aktivizēts",
+  "trial_today": "Šodien",
+  "trial_days_full_access": "{days} dienas bez maksas, pilna piekļuve",
+  "trial_first_payment": "Pirmais maksājums, atjaunojas katru gadu",
+  "trial_cancel_before": "Atcel pakalpojumā Google Play pirms {date}, un maksa netiks iekasēta.",
+  "play_unavailable_title": "Google Play šobrīd nevar pieņemt maksājumus šajā tālrunī",
+  "play_unavailable_desc": "Tāpēc šeit vēl nevar izveidot apli. Ja kāds tevi uzaicināja, tu joprojām vari pievienoties viņa aplim. Pievienošanās ir bez maksas.",
+  "join_with_invite": "Pievienoties ar uzaicinājumu",
+  "try_again": "Mēģināt vēlreiz",
+  "start_free_trial_short": "Sākt bezmaksas izmēģinājumu"
 }

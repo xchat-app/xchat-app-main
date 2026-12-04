@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Csak a te embereid.",
   "welcome_slide_3_line_2": "Csak meghívással.",
   "welcome_slide_4_line_1": "A saját szervered.",
-  "welcome_slide_4_line_2": "Bármikor törölheted."
+  "welcome_slide_4_line_2": "Bármikor törölheted.",
+  "start_or_join_title": "Szia, {name}! Hogyan szeretnéd kezdeni?",
+  "start_or_join_desc": "Más köréhez csatlakozni ingyenes. Csak akkor fizetsz, ha saját kört indítasz.",
+  "start_own_circle": "Saját kört indítok",
+  "start_own_circle_desc": "Nevezd el, válaszd ki a méretét, hívd meg az embereidet. Ingyen csatlakoznak.",
+  "have_invite_desc": "Valaki már létrehozott neked egy kört? Olvasd be a QR-kódját, vagy illeszd be a linket.",
+  "trial_enabled": "Ingyenes próba aktiválva",
+  "trial_today": "Ma",
+  "trial_days_full_access": "{days} nap ingyen, teljes hozzáférés",
+  "trial_first_payment": "Első fizetés, évente megújul",
+  "trial_cancel_before": "Ha {date} előtt lemondod a Google Playen, nem vonunk le semmit.",
+  "play_unavailable_title": "A Google Play most nem tud fizetést fogadni ezen a telefonon",
+  "play_unavailable_desc": "Ezért itt még nem lehet kört indítani. Ha valaki meghívott, attól még csatlakozhatsz a köréhez. A csatlakozás ingyenes.",
+  "join_with_invite": "Csatlakozás meghívóval",
+  "try_again": "Próbáld újra",
+  "start_free_trial_short": "Ingyenes próba indítása"
 }

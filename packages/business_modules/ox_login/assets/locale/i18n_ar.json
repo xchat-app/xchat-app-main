@@ -222,5 +222,20 @@
   "welcome_slide_4_line_1": "خادمك الخاص.",
   "welcome_slide_4_line_2": "امسحه متى شئت.",
   "camera": "الكاميرا",
-  "select_avatar": "اختيار صورة الملف الشخصي"
+  "select_avatar": "اختيار صورة الملف الشخصي",
+  "start_or_join_title": "مرحبًا {name}، كيف تريد أن تبدأ؟",
+  "start_or_join_desc": "الانضمام إلى دائرة شخص آخر مجاني. لا تدفع إلا إذا أنشأت دائرتك الخاصة.",
+  "start_own_circle": "إنشاء دائرتي الخاصة",
+  "start_own_circle_desc": "سمِّها، واختر حجمها، وادعُ المقرّبين منك. ينضمون مجانًا.",
+  "have_invite_desc": "هل أنشأ لك أحدهم دائرة بالفعل؟ امسح رمز QR الخاص به أو الصق الرابط.",
+  "trial_enabled": "التجربة المجانية مفعّلة",
+  "trial_today": "اليوم",
+  "trial_days_full_access": "{days} أيام مجانًا، مع وصول كامل",
+  "trial_first_payment": "الدفعة الأولى، ويتجدد الاشتراك سنويًا",
+  "trial_cancel_before": "ألغِ الاشتراك من Google Play قبل {date} ولن يتم خصم أي مبلغ.",
+  "play_unavailable_title": "لا يمكن لـ Google Play قبول المدفوعات على هذا الهاتف حاليًا",
+  "play_unavailable_desc": "لذلك لا يمكن إنشاء دائرة هنا بعد. إذا دعاك أحدهم، فلا يزال بإمكانك الانضمام إلى دائرته. الانضمام مجاني.",
+  "join_with_invite": "انضم عبر دعوة",
+  "try_again": "حاول مرة أخرى",
+  "start_free_trial_short": "ابدأ التجربة المجانية"
 }

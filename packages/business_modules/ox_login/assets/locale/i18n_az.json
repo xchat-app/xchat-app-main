@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Yalnız öz adamların.",
   "welcome_slide_3_line_2": "Yalnız dəvətlə.",
   "welcome_slide_4_line_1": "Öz serverin.",
-  "welcome_slide_4_line_2": "İstədiyin vaxt sil."
+  "welcome_slide_4_line_2": "İstədiyin vaxt sil.",
+  "start_or_join_title": "Salam, {name}! Necə başlamaq istəyirsən?",
+  "start_or_join_desc": "Kiminsə dairəsinə qoşulmaq pulsuzdur. Yalnız öz dairəni yaratsan ödəyirsən.",
+  "start_own_circle": "Öz dairəmi yaradım",
+  "start_own_circle_desc": "Ad qoy, ölçüsünü seç, yaxınlarını dəvət et. Pulsuz qoşulurlar.",
+  "have_invite_desc": "Kimsə artıq sənin üçün dairə yaradıb? Onun QR kodunu skan et və ya linki yapışdır.",
+  "trial_enabled": "Pulsuz sınaq aktivdir",
+  "trial_today": "Bu gün",
+  "trial_days_full_access": "{days} gün pulsuz, tam giriş",
+  "trial_first_payment": "İlk ödəniş, hər il yenilənir",
+  "trial_cancel_before": "{date} tarixindən əvvəl Google Play-də ləğv etsən, ödəniş tutulmayacaq.",
+  "play_unavailable_title": "Google Play hazırda bu telefonda ödəniş qəbul edə bilmir",
+  "play_unavailable_desc": "Ona görə də burada hələ dairə yaratmaq olmur. Kimsə səni dəvət edibsə, yenə də onun dairəsinə qoşula bilərsən. Qoşulmaq pulsuzdur.",
+  "join_with_invite": "Dəvətlə qoşul",
+  "try_again": "Yenidən cəhd et",
+  "start_free_trial_short": "Pulsuz sınağa başla"
 }

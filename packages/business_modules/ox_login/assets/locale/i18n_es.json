@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Solo tu gente.",
   "welcome_slide_3_line_2": "Solo con invitación.",
   "welcome_slide_4_line_1": "Tu propio servidor.",
-  "welcome_slide_4_line_2": "Bórralo cuando quieras."
+  "welcome_slide_4_line_2": "Bórralo cuando quieras.",
+  "start_or_join_title": "¡Hola, {name}! ¿Cómo quieres empezar?",
+  "start_or_join_desc": "Unirte al círculo de otra persona es gratis. Solo pagas si creas el tuyo.",
+  "start_own_circle": "Crear mi propio círculo",
+  "start_own_circle_desc": "Ponle nombre, elige su tamaño e invita a tu gente. Se unen gratis.",
+  "have_invite_desc": "¿Alguien ya creó un círculo para ti? Escanea su código QR o pega el enlace.",
+  "trial_enabled": "Prueba gratis activada",
+  "trial_today": "Hoy",
+  "trial_days_full_access": "{days} días gratis, acceso completo",
+  "trial_first_payment": "Primer pago, se renueva cada año",
+  "trial_cancel_before": "Cancela en Google Play antes del {date} y no se te cobrará.",
+  "play_unavailable_title": "Google Play no puede aceptar pagos en este teléfono ahora mismo",
+  "play_unavailable_desc": "Por eso aún no se puede crear un círculo aquí. Si alguien te invitó, igualmente puedes unirte a su círculo. Unirse es gratis.",
+  "join_with_invite": "Unirse con una invitación",
+  "try_again": "Intentar de nuevo",
+  "start_free_trial_short": "Empezar prueba gratis"
 }

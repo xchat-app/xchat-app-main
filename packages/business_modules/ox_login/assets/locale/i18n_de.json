@@ -222,5 +222,20 @@
   "welcome_slide_3_line_1": "Nur deine Leute.",
   "welcome_slide_3_line_2": "Nur mit Einladung.",
   "welcome_slide_4_line_1": "Dein eigener Server.",
-  "welcome_slide_4_line_2": "Jederzeit löschbar."
+  "welcome_slide_4_line_2": "Jederzeit löschbar.",
+  "start_or_join_title": "Hallo {name}, wie möchtest du loslegen?",
+  "start_or_join_desc": "Der Beitritt zum Kreis eines anderen ist kostenlos. Du zahlst nur, wenn du einen eigenen startest.",
+  "start_own_circle": "Eigenen Kreis starten",
+  "start_own_circle_desc": "Gib ihm einen Namen, wähle die Größe, lade deine Leute ein. Sie treten kostenlos bei.",
+  "have_invite_desc": "Jemand hat schon einen Kreis für dich erstellt? Scanne den QR-Code oder füge den Link ein.",
+  "trial_enabled": "Kostenloser Test aktiviert",
+  "trial_today": "Heute",
+  "trial_days_full_access": "{days} Tage kostenlos, voller Zugriff",
+  "trial_first_payment": "Erste Zahlung, verlängert sich jährlich",
+  "trial_cancel_before": "Kündige vor dem {date} in Google Play und es wird nichts berechnet.",
+  "play_unavailable_title": "Google Play kann auf diesem Handy gerade keine Zahlungen annehmen",
+  "play_unavailable_desc": "Daher kann hier noch kein Kreis gestartet werden. Wenn dich jemand eingeladen hat, kannst du seinem Kreis trotzdem beitreten. Der Beitritt ist kostenlos.",
+  "join_with_invite": "Mit Einladung beitreten",
+  "try_again": "Erneut versuchen",
+  "start_free_trial_short": "Kostenlos testen"
 }

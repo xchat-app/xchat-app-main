@@ -14,7 +14,7 @@ import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_localizable/ox_localizable.dart';
 import 'package:ox_module_service/ox_module_service.dart';
 // ox_login
-import 'package:ox_login/component/welcome_carousel.dart';
+import 'package:ox_login/component/welcome_terminal.dart';
 import 'package:ox_login/page/account_key_login_page.dart';
 import 'package:ox_login/page/apple_password_page.dart';
 import 'package:ox_login/page/profile_setup_page.dart';
@@ -31,9 +31,8 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  /// Near-black with a trace of the brand violet; the carousel photos fade
-  /// into it, so it has to match their darkest tone.
-  static const Color _background = Color(0xFF0E0C16);
+  /// Near-black with a trace of green, as in the store video.
+  static const Color _background = Color(0xFF060808);
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +50,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget _body() {
     return Column(
       children: <Widget>[
-        const Expanded(child: WelcomeCarousel(background: _background)),
+        const Expanded(child: WelcomeTerminal(background: _background)),
         SizedBox(height: 22.py),
         SafeArea(
           top: false,

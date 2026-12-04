@@ -165,5 +165,6 @@
   "file_server_test_start": "Rozpocznij test",
   "file_server_test_testing": "Testowanie...",
   "file_server_test_title": "Test serwera plików",
-  "validating_filedrop_server": "Sprawdzanie serwera FileDrop..."
+  "validating_filedrop_server": "Sprawdzanie serwera FileDrop...",
+  "invite_private_circle_hint": "Chcesz miejsca tylko dla osób, które zapraszasz? Prywatny Krąg działa na własnym serwerze, z rozmowami i zdjęciami."
 }

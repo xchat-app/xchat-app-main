@@ -165,5 +165,6 @@
   "file_server_test_start": "Testi başlat",
   "file_server_test_testing": "Test ediliyor...",
   "file_server_test_title": "Dosya sunucusu testi",
-  "validating_filedrop_server": "FileDrop sunucusu doğrulanıyor..."
+  "validating_filedrop_server": "FileDrop sunucusu doğrulanıyor...",
+  "invite_private_circle_hint": "Sadece davet ettiğin kişilere ait bir alan mı istiyorsun? Özel Çember kendi sunucusunda çalışır; aramalar ve fotoğraflar dahil."
 }

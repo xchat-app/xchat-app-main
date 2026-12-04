@@ -165,5 +165,6 @@
   "file_server_test_start": "بدء الاختبار",
   "file_server_test_testing": "جارٍ الاختبار...",
   "file_server_test_title": "اختبار خادم الملفات",
-  "validating_filedrop_server": "جارٍ التحقق من خادم FileDrop..."
+  "validating_filedrop_server": "جارٍ التحقق من خادم FileDrop...",
+  "invite_private_circle_hint": "تريد مساحة فقط لمن تدعوهم؟ الدائرة الخاصة تعمل على خادمها الخاص، والمكالمات والصور مدمجة فيها."
 }

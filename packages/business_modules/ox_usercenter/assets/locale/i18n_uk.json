@@ -165,5 +165,6 @@
   "file_server_test_start": "Почати перевірку",
   "file_server_test_testing": "Перевірка...",
   "file_server_test_title": "Перевірка файлового сервера",
-  "validating_filedrop_server": "Перевіряємо сервер FileDrop..."
+  "validating_filedrop_server": "Перевіряємо сервер FileDrop...",
+  "invite_private_circle_hint": "Хочете простір лише для тих, кого запрошуєте? Приватне Коло працює на власному сервері, дзвінки й фото вже вбудовані."
 }

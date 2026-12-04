@@ -165,5 +165,6 @@
   "file_server_test_start": "Test starten",
   "file_server_test_testing": "Wird getestet...",
   "file_server_test_title": "Dateiserver-Test",
-  "validating_filedrop_server": "FileDrop-Server wird geprüft..."
+  "validating_filedrop_server": "FileDrop-Server wird geprüft...",
+  "invite_private_circle_hint": "Ein Ort nur für die Leute, die du einlädst? Ein Privater Kreis läuft auf einem eigenen Server, mit Anrufen und Fotos inklusive."
 }

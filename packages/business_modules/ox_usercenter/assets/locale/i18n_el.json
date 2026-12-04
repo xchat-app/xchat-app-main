@@ -165,5 +165,6 @@
   "file_server_test_start": "Έναρξη δοκιμής",
   "file_server_test_testing": "Δοκιμή σε εξέλιξη...",
   "file_server_test_title": "Δοκιμή διακομιστή αρχείων",
-  "validating_filedrop_server": "Έλεγχος διακομιστή FileDrop..."
+  "validating_filedrop_server": "Έλεγχος διακομιστή FileDrop...",
+  "invite_private_circle_hint": "Θέλεις έναν χώρο μόνο για όσους προσκαλείς; Ο Ιδιωτικός Κύκλος τρέχει στον δικό του διακομιστή, με κλήσεις και φωτογραφίες."
 }

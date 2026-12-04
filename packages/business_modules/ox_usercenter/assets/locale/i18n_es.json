@@ -165,5 +165,6 @@
   "file_server_test_start": "Iniciar prueba",
   "file_server_test_testing": "Probando...",
   "file_server_test_title": "Prueba del servidor de archivos",
-  "validating_filedrop_server": "Validando el servidor FileDrop..."
+  "validating_filedrop_server": "Validando el servidor FileDrop...",
+  "invite_private_circle_hint": "¿Quieres un espacio solo para las personas que invitas? Un Círculo Privado funciona en su propio servidor, con llamadas y fotos incluidas."
 }

@@ -165,5 +165,6 @@
   "file_server_test_start": "Mulai uji",
   "file_server_test_testing": "Menguji...",
   "file_server_test_title": "Uji server file",
-  "validating_filedrop_server": "Memvalidasi server FileDrop..."
+  "validating_filedrop_server": "Memvalidasi server FileDrop...",
+  "invite_private_circle_hint": "Ingin ruang khusus untuk orang yang kamu undang? Lingkaran Pribadi berjalan di server sendiri, sudah termasuk panggilan dan foto."
 }

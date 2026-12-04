@@ -165,5 +165,6 @@
   "circle_expired_message_admin": "当前圈子已过期。您仍可查看数据，但无法发送消息或进行修改。您可以在下方续订。",
   "restore_private_relay": "恢复 Private Circle",
   "restore_private_relay_no_circles": "没有可恢复的 Private Circle",
-  "no_invite_data": "暂无邀请数据。"
+  "no_invite_data": "暂无邀请数据。",
+  "invite_private_circle_hint": "想要一个只属于你邀请的人的空间？私密圈子有自己的服务器，自带通话和图片功能。"
 }

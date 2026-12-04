@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/component.dart';
+import 'package:ox_common/login/circle_kind.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/navigator/navigator.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/utils/circle_join_utils.dart';
 import 'package:ox_common/utils/string_utils.dart';
 import 'package:ox_common/widgets/avatar.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:ox_common/purchase/purchase_manager.dart';
 import 'package:ox_common/widgets/common_loading.dart';
 import 'package:ox_common/widgets/common_toast.dart';
 import 'package:ox_localizable/ox_localizable.dart';
+import 'package:ox_module_service/ox_module_service.dart';
 import 'package:ox_usercenter/page/settings/about_xchat_page.dart';
 import 'package:ox_usercenter/page/settings/notification_settings_page.dart';
 import 'package:ox_usercenter/page/settings/advanced_settings_page.dart';
@@ -40,11 +44,28 @@ class SettingSliderState extends State<SettingSlider> {
   late LoginUserNotifier userNotifier;
   bool _isPaidRelay = false;
 
+  /// `upsell_shown {entry: menu}` once per app run, the first time this
+  /// drawer opens with "Get Private Circle" in it.
+  static bool _privateCircleOfferCounted = false;
+
   @override
   void initState() {
     super.initState();
 
     prepareData();
+    if (!_privateCircleOfferCounted && _offersPrivateCircle) {
+      _privateCircleOfferCounted = true;
+      Analytics.instance.capture('upsell_shown', {'entry': 'menu'});
+    }
+  }
+
+  /// Under the circles, anyone who doesn't pay for a Private Circle gets
+  /// "Get Private Circle": returning users otherwise only meet the paywall
+  /// in onboarding.
+  bool get _offersPrivateCircle {
+    final account = LoginManager.instance.currentState.account;
+    if (account == null) return false;
+    return circleKindOf(account.pubkey, account.circles) != 'paid_owner';
   }
 
   void prepareData() {
@@ -118,6 +139,9 @@ class SettingSliderState extends State<SettingSlider> {
           customWidgetBuilder: buildAddCircleButton,
         ),
       );
+      if (_offersPrivateCircle) {
+        circleItems.add(CustomItemModel(customWidgetBuilder: buildPrivateCircleButton));
+      }
       
       sections.add(
         SectionListViewItem(
@@ -135,6 +159,8 @@ class SettingSliderState extends State<SettingSlider> {
             CustomItemModel(
               customWidgetBuilder: buildAddCircleButton,
             ),
+            if (_offersPrivateCircle)
+              CustomItemModel(customWidgetBuilder: buildPrivateCircleButton),
           ],
         ),
       );
@@ -328,10 +354,16 @@ class SettingSliderState extends State<SettingSlider> {
     );
   }
 
-  Widget buildAddCircleButton(BuildContext context) {
+  Widget buildAddCircleButton(BuildContext context) =>
+      _buildCircleActionRow(context, CupertinoIcons.add_circled, Localized.text('ox_home.add_circle'), addCircleItemOnTap);
+
+  Widget buildPrivateCircleButton(BuildContext context) =>
+      _buildCircleActionRow(context, CupertinoIcons.lock_shield, Localized.text('ox_login.private_cloud'), privateCircleItemOnTap);
+
+  Widget _buildCircleActionRow(BuildContext context, IconData icon, String text, VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onTap: addCircleItemOnTap,
+      onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: CLLayout.horizontalPadding,
@@ -347,7 +379,7 @@ class SettingSliderState extends State<SettingSlider> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                CupertinoIcons.add_circled,
+                icon,
                 color: ColorToken.onPrimaryContainer.of(context),
                 size: 24.px,
               ),
@@ -355,7 +387,7 @@ class SettingSliderState extends State<SettingSlider> {
             SizedBox(width: 12.px),
             Expanded(
               child: CLText.bodyLarge(
-                Localized.text('ox_home.add_circle'),
+                text,
                 colorToken: ColorToken.primary,
               ),
             ),
@@ -531,6 +563,13 @@ class SettingSliderState extends State<SettingSlider> {
       context,
       (context) => const CircleSelectionPage(controller: null),
     );
+  }
+
+  void privateCircleItemOnTap() {
+    Analytics.instance.capture('upsell_tapped', {'entry': 'menu'});
+    PurchaseEntry.set('menu');
+    // Same pre-check as the Add Circle page (a free subscription slot).
+    OXModuleService.pushPage(context, 'ox_login', 'PrivateCloudOverviewPage', null);
   }
 
   void profileItemOnTap() {

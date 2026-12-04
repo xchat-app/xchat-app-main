@@ -165,5 +165,6 @@
   "file_server_test_start": "Start test",
   "file_server_test_testing": "Tester...",
   "file_server_test_title": "Test af filserver",
-  "validating_filedrop_server": "Kontrollerer FileDrop-serveren..."
+  "validating_filedrop_server": "Kontrollerer FileDrop-serveren...",
+  "invite_private_circle_hint": "Vil du have et sted kun for dem, du inviterer? En Privat Cirkel kører på sin egen server, med opkald og billeder indbygget."
 }

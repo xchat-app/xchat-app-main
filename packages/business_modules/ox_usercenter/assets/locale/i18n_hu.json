@@ -165,5 +165,6 @@
   "file_server_test_start": "Teszt indítása",
   "file_server_test_testing": "Tesztelés...",
   "file_server_test_title": "Fájlszerver tesztje",
-  "validating_filedrop_server": "FileDrop szerver ellenőrzése..."
+  "validating_filedrop_server": "FileDrop szerver ellenőrzése...",
+  "invite_private_circle_hint": "Szeretnél egy helyet csak azoknak, akiket meghívsz? A Privát Kör saját szerveren fut, hívásokkal és fotókkal együtt."
 }

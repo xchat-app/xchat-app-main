@@ -165,5 +165,6 @@
   "file_server_test_start": "Spustit test",
   "file_server_test_testing": "Testování...",
   "file_server_test_title": "Test souborového serveru",
-  "validating_filedrop_server": "Ověřování serveru FileDrop..."
+  "validating_filedrop_server": "Ověřování serveru FileDrop...",
+  "invite_private_circle_hint": "Chcete prostor jen pro lidi, které pozvete? Soukromý kruh běží na vlastním serveru, hovory a fotky jsou v něm."
 }

@@ -165,5 +165,6 @@
   "file_server_test_start": "เริ่มทดสอบ",
   "file_server_test_testing": "กำลังทดสอบ...",
   "file_server_test_title": "ทดสอบเซิร์ฟเวอร์ไฟล์",
-  "validating_filedrop_server": "กำลังตรวจสอบเซิร์ฟเวอร์ FileDrop..."
+  "validating_filedrop_server": "กำลังตรวจสอบเซิร์ฟเวอร์ FileDrop...",
+  "invite_private_circle_hint": "อยากได้พื้นที่สำหรับคนที่คุณเชิญเท่านั้นไหม วงกลมส่วนตัวทำงานบนเซิร์ฟเวอร์ของตัวเอง มีโทรและรูปภาพในตัว"
 }

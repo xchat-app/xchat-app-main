@@ -12,6 +12,7 @@ import 'package:ox_common/network/http_overrides.dart';
 import 'package:ox_common/network/tor_network_helper.dart';
 import 'package:ox_common/ox_common.dart';
 import 'package:ox_common/login/login_manager.dart';
+import 'package:ox_common/login/circle_kind.dart';
 import 'package:ox_common/login/account_path_manager.dart';
 import 'package:ox_common/store_shots/store_shots_flag.dart';
 import 'package:ox_common/utils/error_utils.dart';
@@ -56,6 +57,14 @@ class AppInitializer {
           businessInitializer(),
         ]);
         await userInitializer();
+        // Which kind of circle the account is in goes with every event, so
+        // returning users can be told apart (none / free / paid).
+        void updateCircleKind() {
+          final account = LoginManager.instance.currentState.account;
+          Analytics.instance.setCircleKind(circleKindOf(account?.pubkey, account?.circles ?? []));
+        }
+        updateCircleKind();
+        LoginManager.instance.state$.addListener(updateCircleKind);
         // Not awaited: usage stats must never hold up the first screen.
         Analytics.instance.start(
           hasAccount: LoginManager.instance.currentState.account != null,

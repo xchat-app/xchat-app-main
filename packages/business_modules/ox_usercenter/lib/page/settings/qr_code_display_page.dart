@@ -21,6 +21,10 @@ import '../qr_code/user_qr_code_display.dart';
 import 'qr_code_color_picker_page.dart';
 import '../../utils/invite_link_manager.dart';
 import 'package:ox_common/login/login_models.dart';
+import 'package:ox_common/login/circle_kind.dart';
+import 'package:ox_common/login/login_manager.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
+import 'package:ox_module_service/ox_module_service.dart';
 
 enum QRCodeStyle {
   defaultStyle, // Default
@@ -76,10 +80,21 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
   /// (a circle, or a person).
   void _track(String event) => Analytics.instance.capture(event, {'from': 'invite_screen', 'type': widget.inviteType.name});
 
+  /// Someone inviting from a free circle, with no Private Circle of their
+  /// own, gets one line under the code about getting one (`entry: invite`).
+  late final bool _offerPrivateCircle;
+
   @override
   void initState() {
     super.initState();
     _track('invite_screen_opened');
+    final account = LoginManager.instance.currentState.account;
+    final circle = LoginManager.instance.currentCircle;
+    _offerPrivateCircle = widget.inviteType == InviteType.keypackage &&
+        circle != null &&
+        !circle.isPaidRelay &&
+        circleKindOf(account?.pubkey, account?.circles ?? []) != 'paid_owner';
+    if (_offerPrivateCircle) Analytics.instance.capture('upsell_shown', {'entry': 'invite'});
     final user = Account.sharedInstance.me!;
     userName = user.name ?? user.shortEncodedPubkey;
 
@@ -332,6 +347,7 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
               textAlign: TextAlign.center,
               colorToken: ColorToken.onSurfaceVariant,
             ),
+            if (_offerPrivateCircle) _buildPrivateCircleOffer(),
             SizedBox(height: 32.px),
             CLButton.outlined(
               text: Localized.text('ox_usercenter.reset'),
@@ -343,6 +359,40 @@ class _QRCodeDisplayPageState extends State<QRCodeDisplayPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildPrivateCircleOffer() {
+    return Padding(
+      padding: EdgeInsets.only(top: 24.px),
+      child: Column(
+        children: [
+          CLText.bodySmall(
+            Localized.text('ox_usercenter.invite_private_circle_hint'),
+            textAlign: TextAlign.center,
+            colorToken: ColorToken.onSurfaceVariant,
+            maxLines: null,
+          ),
+          SizedBox(height: 8.px),
+          GestureDetector(
+            onTap: _openPrivateCircle,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.px),
+              child: CLText.labelMedium(
+                Localized.text('ox_login.private_cloud'),
+                colorToken: ColorToken.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openPrivateCircle() {
+    Analytics.instance.capture('upsell_tapped', {'entry': 'invite'});
+    PurchaseEntry.set('invite');
+    OXModuleService.pushPage(context, 'ox_login', 'PrivateCloudOverviewPage', null);
   }
 
   /// Loading placeholder with same card style as UserQrCodeDisplay.

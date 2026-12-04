@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/analytics/analytics.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/log_util.dart';
 import 'package:ox_common/navigator/navigator.dart';
@@ -46,6 +47,7 @@ class CircleCheckout {
       'period': period.name,
       'trial': useTrial,
       'from': from,
+      'entry': PurchaseEntry.label(onboarding: controller != null),
     };
     Analytics.instance.capture('purchase_started', props);
 

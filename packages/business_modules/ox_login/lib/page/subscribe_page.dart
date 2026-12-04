@@ -1,4 +1,5 @@
 import 'package:ox_common/analytics/analytics.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -109,6 +110,7 @@ class _SubscribePageState extends State<SubscribePage> {
         'members': widget.selectedTier.maxUsers,
         'period': _selectedPeriod.name,
         'trial': _trialDays != null,
+        'entry': PurchaseEntry.label(onboarding: widget.controller != null),
       };
 
   @override

@@ -1,4 +1,5 @@
 import 'package:ox_common/analytics/analytics.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/navigator/navigator.dart';
@@ -185,7 +186,9 @@ class _CircleNamePageState extends State<CircleNamePage> {
       CommonToast.instance.show(context, Localized.text('ox_login.subscription_limit_reached'));
       return;
     }
-    Analytics.instance.capture('onboarding_circle_named');
+    Analytics.instance.capture('onboarding_circle_named', {
+      'entry': PurchaseEntry.label(onboarding: widget.controller != null),
+    });
     OXNavigator.pushPage(
       context,
       (context) => CapacitySelectionPage(

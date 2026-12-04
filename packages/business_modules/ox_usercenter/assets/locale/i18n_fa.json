@@ -165,5 +165,6 @@
   "file_server_test_start": "شروع آزمایش",
   "file_server_test_testing": "در حال آزمایش...",
   "file_server_test_title": "آزمایش سرور فایل",
-  "validating_filedrop_server": "در حال بررسی سرور FileDrop..."
+  "validating_filedrop_server": "در حال بررسی سرور FileDrop...",
+  "invite_private_circle_hint": "فضایی فقط برای کسانی که دعوت می‌کنید می‌خواهید؟ حلقه خصوصی روی سرور خودش کار می‌کند و تماس و عکس در آن آماده است."
 }

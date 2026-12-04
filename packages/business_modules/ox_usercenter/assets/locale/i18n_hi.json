@@ -165,5 +165,6 @@
   "file_server_test_start": "जाँच शुरू करें",
   "file_server_test_testing": "जाँच हो रही है...",
   "file_server_test_title": "फ़ाइल सर्वर जाँच",
-  "validating_filedrop_server": "FileDrop सर्वर की पुष्टि हो रही है..."
+  "validating_filedrop_server": "FileDrop सर्वर की पुष्टि हो रही है...",
+  "invite_private_circle_hint": "सिर्फ़ उन लोगों के लिए जगह चाहिए जिन्हें आप बुलाते हैं? निजी सर्किल अपने सर्वर पर चलता है, कॉल और फ़ोटो साथ में मिलते हैं।"
 }

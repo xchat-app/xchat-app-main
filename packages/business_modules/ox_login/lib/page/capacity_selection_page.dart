@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ox_common/analytics/analytics.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_chat/page/session/find_people_page.dart';
 import 'package:ox_common/component.dart';
@@ -88,6 +89,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     PurchaseManager.instance.refreshAllPrices().whenComplete(() {
       Analytics.instance.capture('plan_size_viewed', {
         'trial': _trialDays != null,
+        'entry': PurchaseEntry.label(onboarding: widget.controller != null),
         'prices_loaded': _tiers.any((t) => _price(t, SubscriptionPeriod.monthly).value != null),
       });
     });
@@ -390,7 +392,11 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   Future<void> _startTrial() async {
     final tier = _selectedTier;
     if (tier == null) return;
-    Analytics.instance.capture('plan_size_chosen', {'members': tier.maxUsers, 'trial': true});
+    Analytics.instance.capture('plan_size_chosen', {
+      'members': tier.maxUsers,
+      'trial': true,
+      'entry': PurchaseEntry.label(onboarding: widget.controller != null),
+    });
     setState(() => _isProcessing = true);
     final bought = await CircleCheckout.buy(
       context,
@@ -407,7 +413,11 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
 
   void _onContinue({SubscriptionPeriod period = SubscriptionPeriod.yearly}) {
     if (_selectedTier == null) return;
-    Analytics.instance.capture('plan_size_chosen', {'members': _selectedTier!.maxUsers, 'trial': false});
+    Analytics.instance.capture('plan_size_chosen', {
+      'members': _selectedTier!.maxUsers,
+      'trial': false,
+      'entry': PurchaseEntry.label(onboarding: widget.controller != null),
+    });
     OXNavigator.pushPage(
       context,
       (context) => SubscribePage(

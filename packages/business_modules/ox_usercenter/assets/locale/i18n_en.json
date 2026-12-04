@@ -165,5 +165,6 @@
   "circle_expired_message_admin": "This circle has expired. You can still view data but cannot send messages or make changes. You can renew below.",
   "restore_private_relay": "Restore private circle",
   "restore_private_relay_no_circles": "No Private Circle to restore",
-  "no_invite_data": "No invite data available."
+  "no_invite_data": "No invite data available.",
+  "invite_private_circle_hint": "Want a space just for the people you invite? A Private Circle runs on its own server, with calls and photos built in."
 }

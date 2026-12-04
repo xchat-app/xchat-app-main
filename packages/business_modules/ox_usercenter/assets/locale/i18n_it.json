@@ -165,5 +165,6 @@
   "file_server_test_start": "Avvia test",
   "file_server_test_testing": "Test in corso...",
   "file_server_test_title": "Test del file server",
-  "validating_filedrop_server": "Verifica del server FileDrop..."
+  "validating_filedrop_server": "Verifica del server FileDrop...",
+  "invite_private_circle_hint": "Vuoi uno spazio solo per le persone che inviti? Un Cerchio Privato gira su un server tutto suo, con chiamate e foto incluse."
 }

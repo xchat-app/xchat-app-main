@@ -165,5 +165,6 @@
   "file_server_test_start": "Bắt đầu kiểm tra",
   "file_server_test_testing": "Đang kiểm tra...",
   "file_server_test_title": "Kiểm tra máy chủ tệp",
-  "validating_filedrop_server": "Đang xác minh máy chủ FileDrop..."
+  "validating_filedrop_server": "Đang xác minh máy chủ FileDrop...",
+  "invite_private_circle_hint": "Muốn một không gian chỉ dành cho những người bạn mời? Vòng tròn Riêng tư chạy trên máy chủ riêng, có sẵn gọi điện và ảnh."
 }

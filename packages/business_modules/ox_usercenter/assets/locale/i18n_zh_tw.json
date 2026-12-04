@@ -165,5 +165,6 @@
   "file_server_test_start": "開始測試",
   "file_server_test_testing": "測試中…",
   "file_server_test_title": "檔案伺服器測試",
-  "validating_filedrop_server": "正在驗證 FileDrop 伺服器…"
+  "validating_filedrop_server": "正在驗證 FileDrop 伺服器…",
+  "invite_private_circle_hint": "想要一個只屬於你邀請的人的空間？私密圈子有自己的伺服器，內建通話和圖片功能。"
 }

@@ -1,4 +1,5 @@
 import 'package:ox_common/analytics/analytics.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/navigator/navigator.dart';
@@ -456,6 +457,7 @@ class _CircleSelectionPageState extends State<CircleSelectionPage> {
       return;
     }
     // Navigate to private cloud overview page
+    PurchaseEntry.set('add_circle');
     OXNavigator.pushPage(
       context,
       (context) => const PrivateCloudOverviewPage(),

@@ -16,6 +16,8 @@ import '../store_shots/store_shots_flag.dart';
 /// - PostHog's random id for this install (no `identify()`, no person
 ///   profile), the app version, OS, device model and language;
 /// - the Play link the app was installed from (`utm_*` only);
+/// - the kind of circle the account is in (`circle`: none, free,
+///   paid_member, paid_owner; see [circleKindOf]), never which one;
 /// - the small properties named at each call site (plan size, a reason code).
 ///
 /// Never: message content, names, keys or npubs, circle or relay addresses,
@@ -57,6 +59,7 @@ class Analytics {
 
   bool _torOn = false;
   bool _ready = false;
+  String? _circleKind;
   final List<_Pending> _pending = [];
 
   bool get _active => isAvailable && enabled$.value && !_torOn;
@@ -88,6 +91,8 @@ class Analytics {
       await Posthog().setup(config);
       // Not 'build': posthog-android reserves that key and drops it silently.
       await Posthog().register('xchat_build', kReleaseMode ? 'release' : 'debug');
+      // Before first_run / app_opened, so those carry it too.
+      if (_circleKind != null) await Posthog().register('circle', _circleKind!);
       _ready = true;
 
       await _registerInstallSource();
@@ -101,6 +106,18 @@ class Analytics {
     } catch (e) {
       debugPrint('[Analytics] setup failed: $e');
     }
+  }
+
+  /// The account's kind of circle ([circleKindOf]); every event from here on
+  /// carries it as `circle`, so returning users can be told apart by what
+  /// they use. Can be called before [start].
+  Future<void> setCircleKind(String kind) async {
+    if (kind == _circleKind) return;
+    _circleKind = kind;
+    if (!_ready) return; // start() registers it
+    try {
+      await Posthog().register('circle', kind);
+    } catch (_) {}
   }
 
   /// Records [event]. Properties must not identify a person or a circle.

@@ -165,5 +165,6 @@
   "file_server_test_start": "테스트 시작",
   "file_server_test_testing": "테스트 중…",
   "file_server_test_title": "파일 서버 테스트",
-  "validating_filedrop_server": "FileDrop 서버 확인 중…"
+  "validating_filedrop_server": "FileDrop 서버 확인 중…",
+  "invite_private_circle_hint": "초대한 사람들만의 공간이 필요하세요? 프라이빗 서클은 전용 서버에서 돌아가고, 통화와 사진이 기본으로 들어 있어요."
 }

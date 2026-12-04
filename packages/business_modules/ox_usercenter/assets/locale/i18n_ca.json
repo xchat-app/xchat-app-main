@@ -165,5 +165,6 @@
   "file_server_test_start": "Inicia la prova",
   "file_server_test_testing": "Provant...",
   "file_server_test_title": "Prova del servidor de fitxers",
-  "validating_filedrop_server": "Validant el servidor FileDrop..."
+  "validating_filedrop_server": "Validant el servidor FileDrop...",
+  "invite_private_circle_hint": "Vols un espai només per a les persones que convides? Un Cercle Privat funciona al seu propi servidor, amb trucades i fotos incloses."
 }

@@ -165,5 +165,6 @@
   "file_server_test_start": "Начать проверку",
   "file_server_test_testing": "Проверка...",
   "file_server_test_title": "Проверка файлового сервера",
-  "validating_filedrop_server": "Проверяем сервер FileDrop..."
+  "validating_filedrop_server": "Проверяем сервер FileDrop...",
+  "invite_private_circle_hint": "Хотите пространство только для тех, кого приглашаете? Приватный круг работает на собственном сервере, звонки и фото уже встроены."
 }

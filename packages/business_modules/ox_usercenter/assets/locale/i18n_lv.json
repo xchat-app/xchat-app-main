@@ -165,5 +165,6 @@
   "file_server_test_start": "Sākt pārbaudi",
   "file_server_test_testing": "Notiek pārbaude...",
   "file_server_test_title": "Failu servera pārbaude",
-  "validating_filedrop_server": "Pārbauda FileDrop serveri..."
+  "validating_filedrop_server": "Pārbauda FileDrop serveri...",
+  "invite_private_circle_hint": "Vēlies vietu tikai tiem, kurus uzaicini? Privātais Aplis darbojas savā serverī, ar zvaniem un fotoattēliem."
 }

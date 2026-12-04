@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:ox_common/component.dart';
+import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/login/login_models.dart';
 import 'package:ox_common/login/circle_service.dart';
@@ -888,6 +889,7 @@ class _CircleDetailPageState extends State<CircleDetailPage>
   }
 
   void _handleChangePlan(BuildContext context) {
+    PurchaseEntry.set('change_plan');
     OXNavigator.pushPage(
       context,
       (context) => PrivateCloudOverviewPage(groupId: widget.circle.groupId,),

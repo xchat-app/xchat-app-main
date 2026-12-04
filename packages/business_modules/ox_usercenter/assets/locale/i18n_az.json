@@ -165,5 +165,6 @@
   "file_server_test_start": "Yoxlamanı başlat",
   "file_server_test_testing": "Yoxlanılır...",
   "file_server_test_title": "Fayl serverinin yoxlanması",
-  "validating_filedrop_server": "FileDrop serveri yoxlanılır..."
+  "validating_filedrop_server": "FileDrop serveri yoxlanılır...",
+  "invite_private_circle_hint": "Yalnız dəvət etdiyin insanlar üçün bir məkan istəyirsən? Şəxsi Dairə öz serverində işləyir, zənglər və şəkillər daxildir."
 }

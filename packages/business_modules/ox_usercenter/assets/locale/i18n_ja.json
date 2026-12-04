@@ -165,5 +165,6 @@
   "file_server_test_start": "テスト開始",
   "file_server_test_testing": "テスト中…",
   "file_server_test_title": "ファイルサーバーのテスト",
-  "validating_filedrop_server": "FileDrop サーバーを確認しています…"
+  "validating_filedrop_server": "FileDrop サーバーを確認しています…",
+  "invite_private_circle_hint": "招待した人だけの場所がほしいですか？プライベートサークルは専用サーバーで動き、通話と写真も使えます。"
 }

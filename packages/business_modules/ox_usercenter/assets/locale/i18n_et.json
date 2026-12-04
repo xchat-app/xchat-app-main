@@ -165,5 +165,6 @@
   "file_server_test_start": "Alusta testi",
   "file_server_test_testing": "Testimine...",
   "file_server_test_title": "Failiserveri test",
-  "validating_filedrop_server": "FileDropi serveri kontrollimine..."
+  "validating_filedrop_server": "FileDropi serveri kontrollimine...",
+  "invite_private_circle_hint": "Soovid ruumi ainult inimestele, keda kutsud? Privaatne Ring töötab oma serveris, kõned ja fotod on sees."
 }

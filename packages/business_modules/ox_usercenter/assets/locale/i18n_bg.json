@@ -165,5 +165,6 @@
   "file_server_test_start": "Започни теста",
   "file_server_test_testing": "Тества се...",
   "file_server_test_title": "Тест на файловия сървър",
-  "validating_filedrop_server": "Проверка на FileDrop сървъра..."
+  "validating_filedrop_server": "Проверка на FileDrop сървъра...",
+  "invite_private_circle_hint": "Искаш място само за хората, които каниш? Частният кръг работи на собствен сървър, с вградени разговори и снимки."
 }

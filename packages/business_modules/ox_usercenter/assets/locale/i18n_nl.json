@@ -165,5 +165,6 @@
   "file_server_test_start": "Test starten",
   "file_server_test_testing": "Bezig met testen...",
   "file_server_test_title": "Bestandsservertest",
-  "validating_filedrop_server": "FileDrop-server controleren..."
+  "validating_filedrop_server": "FileDrop-server controleren...",
+  "invite_private_circle_hint": "Een plek alleen voor de mensen die je uitnodigt? Een Privé Cirkel draait op een eigen server, met bellen en foto's ingebouwd."
 }

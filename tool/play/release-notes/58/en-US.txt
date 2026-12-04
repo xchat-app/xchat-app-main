@@ -1,2 +1,1 @@
-• Fixed: if you paid in another app (such as an e-wallet or your bank's app) and XChat was closed meanwhile, your circle wasn't set up. XChat now finishes the purchase as soon as you open it again.
-• If Google Play says you already have the plan, XChat now sets up the circle you paid for instead of showing an error.
+Bug fixes.

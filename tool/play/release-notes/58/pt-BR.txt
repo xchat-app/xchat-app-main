@@ -1,2 +1,1 @@
-• Corrigido: se você pagasse em outro app (como uma carteira digital ou o app do seu banco) e o XChat fosse fechado nesse meio-tempo, o círculo não era criado. Agora o XChat conclui a compra assim que você o abre de novo.
-• Se o Google Play disser que você já tem o plano, o XChat agora cria o círculo que você pagou em vez de mostrar um erro.
+Correções de bugs.

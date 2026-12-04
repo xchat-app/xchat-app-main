@@ -1,1 +1,1 @@
-Corrección de errores.
+Mejoras en el proceso de inicio.

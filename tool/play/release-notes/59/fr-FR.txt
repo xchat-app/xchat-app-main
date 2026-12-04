@@ -1,1 +1,1 @@
-Corrections de bugs.
+Amélioration du parcours de démarrage.

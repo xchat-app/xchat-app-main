@@ -121,42 +121,30 @@ class _WelcomeTerminalState extends State<WelcomeTerminal> with SingleTickerProv
                     final t = _still ? 100.0 : clock - _sceneStart;
                     final glitch = _changed && t < _glitchSeconds ? 1 - t / _glitchSeconds : 0.0;
                     final seed = (clock * 30).floor();
-                    // As in the video: the headline, and the scene right
-                    // under it. Both hang from a fixed point, so the headline
-                    // doesn't move between pages; on a short screen they
-                    // shrink together.
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // On a short screen the scene shrinks rather than run
+                        // into the headline.
                         Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(top: box.maxHeight * 0.11),
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.topCenter,
-                                child: SizedBox(
-                                  width: box.maxWidth,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _Glitch(amount: glitch, seed: seed, child: _headline(_index, t)),
-                                      SizedBox(height: 22.px),
-                                      _Glitch(
-                                        amount: glitch,
-                                        seed: seed + 7,
-                                        child: _scene(_index, t, clock),
-                                      ),
-                                    ],
-                                  ),
+                          child: Align(
+                            alignment: const Alignment(0, -0.15),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                width: box.maxWidth,
+                                child: _Glitch(
+                                  amount: glitch,
+                                  seed: seed + 7,
+                                  child: _scene(_index, t, clock),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        SizedBox(height: 8.px),
+                        SizedBox(height: 18.px),
+                        _Glitch(amount: glitch, seed: seed, child: _headline(_index, t)),
+                        SizedBox(height: 14.px),
                         _buildDots(),
                       ],
                     );
@@ -196,7 +184,7 @@ class _WelcomeTerminalState extends State<WelcomeTerminal> with SingleTickerProv
 
   /// Line 1 types in, then line 2; the cursor follows the typing and then
   /// blinks at the end of line 2. The box keeps the height of two 33-point
-  /// lines, so the scene under it starts at the same place on every page.
+  /// lines, so nothing above moves between scenes.
   Widget _headline(int index, double t) {
     final lines = [_tr('welcome_h${index + 1}_1'), _tr('welcome_h${index + 1}_2')];
     final fontSize = _headlineSize(lines);
@@ -242,7 +230,7 @@ class _WelcomeTerminalState extends State<WelcomeTerminal> with SingleTickerProv
       height: 33.px * 1.21 * 2 + 2,
       width: double.infinity,
       child: Align(
-        alignment: AlignmentDirectional.topStart,
+        alignment: AlignmentDirectional.bottomStart,
         child: Text.rich(TextSpan(style: style, children: spans), maxLines: 2),
       ),
     );

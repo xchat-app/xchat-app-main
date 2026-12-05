@@ -21,7 +21,7 @@ import 'package:nostr_core_dart/nostr.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../component/onboarding_step_bar.dart';
 import '../controller/onboarding_controller.dart';
-import 'start_or_join_page.dart';
+import 'circle_name_page.dart';
 
 class ProfileSetupPage extends StatefulWidget {
   const ProfileSetupPage({
@@ -359,7 +359,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       Analytics.instance.capture('onboarding_profile_done');
       await OXNavigator.pushPage(
         context,
-        (context) => StartOrJoinPage(controller: _onboardingController),
+        (context) => CircleNamePage(controller: _onboardingController),
       );
     } finally {
       _submitting = false;

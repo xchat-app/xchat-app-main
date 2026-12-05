@@ -1,3 +1,4 @@
+import 'package:ox_chat/page/session/find_people_page.dart';
 import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/purchase/purchase_entry.dart';
 import 'package:flutter/material.dart';
@@ -62,16 +63,20 @@ class _CircleNamePageState extends State<CircleNamePage> {
       child: CLScaffold(
         appBar: CLAppBar(),
         body: _buildBody(),
-        bottomWidget: _buildContinueButton(),
+        bottomWidget: _buildBottom(),
       ),
     );
   }
 
   Widget _buildBody() {
     return ListView(
-      padding: EdgeInsets.symmetric(
-        vertical: 24.px,
-        horizontal: CLLayout.horizontalPadding,
+      // The button (and for a new account the invite link) floats over the
+      // bottom of the list; leave room so the last chips can scroll clear.
+      padding: EdgeInsets.fromLTRB(
+        CLLayout.horizontalPadding,
+        24.px,
+        CLLayout.horizontalPadding,
+        widget.controller != null ? 140.px : 96.px,
       ),
       children: [
         OnboardingStepBar(
@@ -160,6 +165,40 @@ class _CircleNamePageState extends State<CircleNamePage> {
               _nameController.selection = TextSelection.collapsed(offset: suggestion.length);
             },
           ),
+      ],
+    );
+  }
+
+  /// For a new account, a small "Have an invite? Join a circle" link above
+  /// the button: the first page after its name, for people whose circle
+  /// somebody already made. A small link, not a choice of two: as an equal
+  /// option (StartOrJoinPage, 60) a third of new accounts took it and none
+  /// had an invite (2026-12-05).
+  Widget _buildBottom() {
+    if (widget.controller == null) return _buildContinueButton();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            Analytics.instance.capture('have_invite_tapped', {'from': 'circle_name'});
+            OXNavigator.pushPage(
+              context,
+              (context) => const FindPeoplePage(joinCircleMode: true),
+            );
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.px, horizontal: 8.px),
+            child: CLText.bodyMedium(
+              Localized.text('ox_login.have_invite_join_circle'),
+              colorToken: ColorToken.onSurfaceVariant,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        SizedBox(height: 4.px),
+        _buildContinueButton(),
       ],
     );
   }

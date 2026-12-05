@@ -388,8 +388,8 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         if (_noPrices || _retrying) return _buildPlayUnavailable();
         final trialDays = _trialDays;
         final yearlyPrice = _selectedTier == null ? null : _price(_selectedTier!, SubscriptionPeriod.yearly).value;
-        // A new account chose between starting a circle and using an invite
-        // right after its name (StartOrJoinPage); others still get the link.
+        // A new account had the invite link on the circle-name page, right
+        // after its name; others still get it here.
         final showInvite = widget.controller == null;
         return Padding(
           padding: EdgeInsets.only(bottom: trialDays != null ? 0 : 16.px),

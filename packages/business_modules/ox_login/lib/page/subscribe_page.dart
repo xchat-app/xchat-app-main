@@ -69,14 +69,15 @@ class _SubscribePageState extends State<SubscribePage> {
   late final ValueNotifier<String?> _monthlyPrice =
       SubscriptionProductPrices.instance.getNotifier(_monthlyProductId);
 
-  /// Days of free trial Play offers this account on the yearly plan, or null
-  /// (not eligible, or no trial configured). Monthly never has one.
-  late final ValueNotifier<int?> _yearlyTrial =
-      SubscriptionTrials.instance.daysNotifier(_yearlyProductId);
+  /// Days of free trial Play offers this account on the monthly plan, or null
+  /// (not eligible, or no trial configured). Yearly never has one: a year's
+  /// price charged when the trial ends was mostly declined.
+  late final ValueNotifier<int?> _monthlyTrial =
+      SubscriptionTrials.instance.daysNotifier(_monthlyProductId);
 
-  int? get _trialDays => _selectedPeriod == SubscriptionPeriod.yearly ? _yearlyTrial.value : null;
+  int? get _trialDays => _selectedPeriod == SubscriptionPeriod.monthly ? _monthlyTrial.value : null;
 
-  late final Listenable _offerChanges = Listenable.merge([_yearlyPrice, _monthlyPrice, _yearlyTrial]);
+  late final Listenable _offerChanges = Listenable.merge([_yearlyPrice, _monthlyPrice, _monthlyTrial]);
 
   /// Yearly savings against twelve monthly payments, or null until both
   /// prices are known.
@@ -216,7 +217,7 @@ class _SubscribePageState extends State<SubscribePage> {
       listenable: _offerChanges,
       builder: (_, __) {
         final percent = _yearlySavingsPercent;
-        final trialDays = _yearlyTrial.value;
+        final trialDays = _monthlyTrial.value;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -226,11 +227,9 @@ class _SubscribePageState extends State<SubscribePage> {
                 label: Localized.text('ox_login.yearly'),
                 price: _yearlyPrice.value,
                 note: Localized.text('ox_login.billed_every_12_months'),
-                tag: trialDays != null
-                    ? Localized.text('ox_login.trial_days_free').replaceAll('{days}', '$trialDays')
-                    : percent != null
-                        ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
-                        : Localized.text('ox_login.save_label'),
+                tag: percent != null
+                    ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
+                    : Localized.text('ox_login.save_label'),
               ),
             ),
             SizedBox(width: 12.px),
@@ -240,6 +239,9 @@ class _SubscribePageState extends State<SubscribePage> {
                 label: Localized.text('ox_login.monthly'),
                 price: _monthlyPrice.value,
                 note: Localized.text('ox_login.billed_every_month'),
+                tag: trialDays != null
+                    ? Localized.text('ox_login.trial_days_free').replaceAll('{days}', '$trialDays')
+                    : null,
               ),
             ),
           ],
@@ -367,13 +369,13 @@ class _SubscribePageState extends State<SubscribePage> {
             listenable: _offerChanges,
             builder: (_, __) {
               final trialDays = _trialDays;
-              final yearlyPrice = _yearlyPrice.value;
+              final monthlyPrice = _monthlyPrice.value;
               // A trial must say how long it lasts, what it costs after, and
               // how to avoid being charged.
-              final String disclaimer = trialDays != null && yearlyPrice != null
-                  ? Localized.text('ox_login.trial_then_price')
+              final String disclaimer = trialDays != null && monthlyPrice != null
+                  ? Localized.text('ox_login.trial_then_price_monthly')
                       .replaceAll('{days}', '$trialDays')
-                      .replaceAll('{price}', yearlyPrice)
+                      .replaceAll('{price}', monthlyPrice)
                   : Platform.isIOS
                       ? Localized.text('ox_login.private_circle_pricing_disclaimer')
                       : Localized.text('ox_login.private_circle_pricing_disclaimer_android');

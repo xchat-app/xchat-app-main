@@ -356,14 +356,15 @@ class PurchaseManager {
     }
     for (final entry in byId.entries) {
       final id = entry.key;
-      // The trial base plan is a copy of yearly that only exists to carry the
-      // free-trial offer; it never sets the price shown.
-      final list = entry.value.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
+      // The trial base plans only exist to carry the free-trial offer; they
+      // never set the price shown.
+      final list = entry.value.where((d) => !_trialBasePlanIds.contains(_getAndroidBasePlanId(d))).toList();
       int? trialDays;
       for (final d in entry.value) {
         if (_getAndroidBasePlanId(d) == _trialBasePlanId) trialDays ??= _freeTrialDays(d);
       }
-      SubscriptionTrials.instance.set('$id.yearly', trialDays);
+      SubscriptionTrials.instance.set('$id.monthly', trialDays);
+      SubscriptionTrials.instance.set('$id.yearly', null);
       if (list.isEmpty) continue;
       ProductDetails? monthlyDetail;
       ProductDetails? yearlyDetail;
@@ -422,12 +423,12 @@ class PurchaseManager {
     // The free-trial offer, only when the paywall showed it and Play still
     // offers it (it returns the offer only to eligible accounts). Its offer
     // token is what makes Play start the trial.
-    if (wantYearly && useTrial) {
+    if (!wantYearly && useTrial) {
       for (final d in details) {
         if (_getAndroidBasePlanId(d) == _trialBasePlanId && _freeTrialDays(d) != null) return d;
       }
     }
-    final candidates = details.where((d) => _getAndroidBasePlanId(d) != _trialBasePlanId).toList();
+    final candidates = details.where((d) => !_trialBasePlanIds.contains(_getAndroidBasePlanId(d))).toList();
     final wantPlanId = wantYearly ? 'yearly' : 'monthly';
     for (final d in candidates) {
       final planId = _getAndroidBasePlanId(d);
@@ -450,10 +451,17 @@ class PurchaseManager {
   static ProductDetails debugPickForPurchase(List<ProductDetails> details, String productId, {bool useTrial = false}) =>
       _productDetailsForPurchase(details, productId, useTrial: useTrial);
 
-  /// Play base plan that carries the free trial (tool/play/create_trial.py).
-  /// Builds up to 52 match base plans `monthly`/`yearly` exactly, so they never
-  /// see it.
-  static const _trialBasePlanId = 'yearly-trial';
+  /// Play base plan whose free-trial offer this build starts: the trial ends
+  /// in a monthly charge (tool/play/create_trial.py --base monthly). Since
+  /// 2026-12 it replaces `yearly-trial`: in the countries where most trials
+  /// start, a whole year's price at the end of the trial was declined.
+  static const _trialBasePlanId = 'monthly-trial';
+
+  /// Copies of `monthly`/`yearly` that exist only to carry a trial offer.
+  /// They never set the price shown and are never bought without the trial.
+  /// `yearly-trial` stays for builds 53–61, which start the trial there;
+  /// older builds match `monthly`/`yearly` exactly and see neither.
+  static const _trialBasePlanIds = {'yearly-trial', 'monthly-trial'};
 
   /// Length in days of [d]'s free first phase, when [d] is a trial offer.
   static int? _freeTrialDays(ProductDetails d) {
@@ -1587,7 +1595,10 @@ class PurchaseManager {
       // when user dismisses the dialog), the caller can clear state by leaving the
       // checkout page (dispose → clearPendingPurchase). We only use a long timeout
       // here to avoid the Future hanging forever on real hangs.
-      Future.delayed(const Duration(minutes: 5), () {
+      // An hour, not five minutes: adding a card, a bank code or a wallet
+      // approval inside Play's sheet can take longer, and giving up at five
+      // minutes lost buyers who were still paying (5 users, 2026-12-03..06).
+      Future.delayed(const Duration(hours: 1), () {
         if (!completer.isCompleted) {
           completeAndClear(PurchaseResult.error('Purchase timeout. Please try again.', step: PurchaseStep.timeout));
           _endSessionInternal(reason: 'purchase timeout', cause: 'timeout');

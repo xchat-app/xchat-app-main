@@ -26,8 +26,9 @@ import 'subscribe_page.dart';
 ///
 /// When Play offers this account a free trial, this page is also where it
 /// starts: above the button a timeline says what is free today and on which
-/// date the chosen size is first charged, the button starts the trial, and
-/// "Pay monthly instead" leads to [SubscribePage]. Without a trial it is a
+/// date the chosen size is first charged (a month's price; the trial is on
+/// the monthly plan), the button starts the trial, and "Pay yearly instead"
+/// leads to [SubscribePage]. Without a trial it is a
 /// step before [SubscribePage], which shows the prices. When Play has no
 /// prices for this phone at all, it says so and offers the invite instead.
 class CapacitySelectionPage extends StatefulWidget {
@@ -73,12 +74,12 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
       SubscriptionProductPrices.instance.getNotifier(_productId(tier, period));
 
   ValueNotifier<int?> _trial(SubscriptionTier tier) =>
-      SubscriptionTrials.instance.daysNotifier(_productId(tier, SubscriptionPeriod.yearly));
+      SubscriptionTrials.instance.daysNotifier(_productId(tier, SubscriptionPeriod.monthly));
 
-  /// Trial days for [tier], once Play has offered the trial and its yearly
+  /// Trial days for [tier], once Play has offered the trial and its monthly
   /// price is known (the price after the trial must be shown with it).
   int? _trialDaysFor(SubscriptionTier tier) =>
-      _price(tier, SubscriptionPeriod.yearly).value == null ? null : _trial(tier).value;
+      _price(tier, SubscriptionPeriod.monthly).value == null ? null : _trial(tier).value;
 
   int? get _trialDays => _selectedTier == null ? null : _trialDaysFor(_selectedTier!);
 
@@ -129,7 +130,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     _recovered.cancel();
     // Dismissing Play's purchase sheet sends no event (see SubscribePage).
     for (final t in _tiers) {
-      PurchaseManager.instance.clearPendingPurchase(_productId(t, SubscriptionPeriod.yearly));
+      PurchaseManager.instance.clearPendingPurchase(_productId(t, SubscriptionPeriod.monthly));
     }
     super.dispose();
   }
@@ -387,7 +388,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
       builder: (_, __) {
         if (_noPrices || _retrying) return _buildPlayUnavailable();
         final trialDays = _trialDays;
-        final yearlyPrice = _selectedTier == null ? null : _price(_selectedTier!, SubscriptionPeriod.yearly).value;
+        final monthlyPrice = _selectedTier == null ? null : _price(_selectedTier!, SubscriptionPeriod.monthly).value;
         // A new account had the invite link on the circle-name page, right
         // after its name; others still get it here.
         final showInvite = widget.controller == null;
@@ -401,11 +402,11 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
                 SizedBox(height: 4.px),
               ] else
                 SizedBox(height: 8.px),
-              if (trialDays != null && yearlyPrice != null) ...[
+              if (trialDays != null && monthlyPrice != null) ...[
                 // A trial must say how long it lasts, what it costs after,
                 // how often, and how to avoid being charged, before it
                 // starts; the charge as visible as the free part.
-                _buildTrialTimeline(trialDays, yearlyPrice),
+                _buildTrialTimeline(trialDays, monthlyPrice),
                 SizedBox(height: 8.px),
                 CircleCheckout.termsLinks(context),
                 SizedBox(height: 12.px),
@@ -418,10 +419,10 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
                   height: 50.px,
                 ),
                 CLButton.text(
-                  text: Localized.text('ox_login.pay_monthly_instead'),
+                  text: Localized.text('ox_login.pay_yearly_instead'),
                   color: ColorToken.xChat.of(context),
                   expanded: true,
-                  onTap: _isProcessing ? null : () => _onContinue(period: SubscriptionPeriod.monthly),
+                  onTap: _isProcessing ? null : () => _onContinue(period: SubscriptionPeriod.yearly),
                 ),
               ] else
                 CLButton.filled(
@@ -452,8 +453,8 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   }
 
   /// "Free trial enabled", then two rows: today free, and the date the
-  /// chosen size is first charged with its yearly price.
-  Widget _buildTrialTimeline(int days, String yearlyPrice) {
+  /// chosen size is first charged with its monthly price.
+  Widget _buildTrialTimeline(int days, String monthlyPrice) {
     final accent = ColorToken.xChat.of(context);
     final rail = ColorToken.onSurfaceVariant.of(context).withValues(alpha: 0.3);
     final date = MaterialLocalizations.of(context)
@@ -538,13 +539,13 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
             today: true,
             when: Localized.text('ox_login.trial_today'),
             what: Localized.text('ox_login.trial_days_full_access').replaceAll('{days}', '$days'),
-            amount: zeroPriceLike(yearlyPrice),
+            amount: zeroPriceLike(monthlyPrice),
           ),
           row(
             today: false,
             when: date,
-            what: Localized.text('ox_login.trial_first_payment'),
-            amount: '$yearlyPrice${Localized.text('ox_login.per_year')}',
+            what: Localized.text('ox_login.trial_first_payment_monthly'),
+            amount: '$monthlyPrice${Localized.text('ox_login.per_month')}',
           ),
           SizedBox(height: 10.px),
           CLText.bodySmall(
@@ -651,7 +652,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
       context,
       groupId: widget.subscriptionGroupId,
       tier: tier,
-      period: SubscriptionPeriod.yearly,
+      period: SubscriptionPeriod.monthly,
       circleName: widget.circleName,
       useTrial: true,
       from: 'plan_size',

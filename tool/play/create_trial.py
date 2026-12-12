@@ -27,6 +27,15 @@ the same change to the other.
   PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py            # show what would change
   PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py --apply    # create, still inactive
   PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py --activate # make them live
+  PLAY_SERVICE_ACCOUNT_JSON_PATH=... python3 tool/play/create_trial.py --base monthly --deactivate-offer
+                                                     # stop selling the trial (base plan stays)
+
+Trials ended: yearly-trial free-7d deactivated 2026-12-07 (none of the first
+nine converted), monthly-trial free-7d on 2026-12-12 (trial starts kept
+falling and 19 of 21 monthly trials never opened the app again); since then
+only direct monthly and yearly purchases. Deactivating the offer stops new
+trials only: subscriptions already in a trial still end in a charge. Builds
+53+ show the trial only when Play returns the offer, so no release is needed.
 
 Activate only after the relay accepts trial purchases (payment_state 2) —
 before that a trial would fail verification and Play would cancel it.
@@ -89,6 +98,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="create the base plans and offers (inactive)")
     ap.add_argument("--activate", action="store_true", help="activate the base plans and offers")
+    ap.add_argument("--deactivate-offer", action="store_true",
+                    help="deactivate the free-7d offer (no new trials); the trial base plan stays active")
     ap.add_argument("--base", choices=["yearly", "monthly"], default="yearly")
     args = ap.parse_args()
     global BASE, TRIAL_BASE
@@ -124,6 +135,10 @@ def main():
             p.call(token, f"{p.API}/applications/{PACKAGE}/subscriptions/{pid}/basePlans/{TRIAL_BASE}/offers/{OFFER}:activate",
                    "POST", body={"packageName": PACKAGE, "productId": pid, "basePlanId": TRIAL_BASE, "offerId": OFFER})
             print(f"  activated {TRIAL_BASE} and {OFFER}", file=sys.stderr)
+        if args.deactivate_offer and have_offer:
+            p.call(token, f"{p.API}/applications/{PACKAGE}/subscriptions/{pid}/basePlans/{TRIAL_BASE}/offers/{OFFER}:deactivate",
+                   "POST", body={"packageName": PACKAGE, "productId": pid, "basePlanId": TRIAL_BASE, "offerId": OFFER})
+            print(f"  deactivated {OFFER} on {TRIAL_BASE}", file=sys.stderr)
 
 
 if __name__ == "__main__":

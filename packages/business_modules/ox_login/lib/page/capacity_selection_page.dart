@@ -661,7 +661,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     if (!bought && mounted) setState(() => _isProcessing = false);
   }
 
-  void _onContinue({SubscriptionPeriod period = SubscriptionPeriod.yearly}) {
+  void _onContinue({SubscriptionPeriod period = SubscriptionPeriod.monthly}) {
     if (_selectedTier == null) return;
     Analytics.instance.capture('plan_size_chosen', {
       'members': _selectedTier!.maxUsers,

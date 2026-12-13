@@ -32,11 +32,12 @@ class SubscribePage extends StatefulWidget {
     required this.selectedTier,
     required this.circleName,
     this.controller,
-    this.initialPeriod = SubscriptionPeriod.yearly,
+    this.initialPeriod = SubscriptionPeriod.monthly,
   });
 
-  /// Which billing period starts selected ("Pay monthly instead" opens this
-  /// page on monthly).
+  /// Which billing period starts selected. Monthly: without a free trial a
+  /// year up front is too much in most of the countries people come from
+  /// ("Pay yearly instead" on the trial page opens this page on yearly).
   final SubscriptionPeriod initialPeriod;
 
   final String subscriptionGroupId;

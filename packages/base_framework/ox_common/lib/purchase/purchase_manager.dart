@@ -259,6 +259,10 @@ class PurchaseManager {
   static Future<List<PurchaseDetails>> Function()? debugQueryUnfinished;
   @visibleForTesting
   static Future<PurchaseProcessResponse?> Function(PurchaseDetails)? debugRecoverOne;
+  /// Overrides for tests whether this phone started buying a purchase and
+  /// never finished it (see [_startedHereNotFinished]).
+  @visibleForTesting
+  static Future<bool> Function(PurchaseDetails)? debugStartedHereNotFinished;
 
   PurchaseManager._();
 
@@ -708,6 +712,34 @@ class PurchaseManager {
       p.pendingCompletePurchase &&
       p.productID.isNotEmpty;
 
+  /// A purchase the relay acknowledged without this app, which this phone
+  /// started and never finished, so no circle came of it either. From
+  /// 2026-12-14 the relay acknowledges a purchase nobody finished two days
+  /// after it was made, before Play voids it (a Lithuanian trial was lost
+  /// that way: paid, the app never reopened in three days); after that it
+  /// is no longer [isUnfinished], but the buyer coming back should still get
+  /// the circle.
+  Future<bool> _acknowledgedButNotFinishedHere(PurchaseDetails p) async =>
+      (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored) &&
+      !p.pendingCompletePurchase &&
+      p.productID.isNotEmpty &&
+      await _startedHereNotFinished(p);
+
+  /// This phone opened Play's sheet for [p]'s product (the intent stays on
+  /// disk until a purchase of it goes through) and has not finished [p].
+  Future<bool> _startedHereNotFinished(PurchaseDetails p) async {
+    final debug = debugStartedHereNotFinished;
+    if (debug != null) return debug(p);
+    try {
+      if (await PurchaseIntent.recall(p.productID) == null) return false;
+      final token = PurchaseIdempotencyManager.getTransactionId(p);
+      return token.isNotEmpty && !await PurchaseIdempotencyManager.isProcessed(token);
+    } catch (e) {
+      LogUtil.w(() => '[PurchaseManager] checking an acknowledged purchase failed: $e');
+      return false;
+    }
+  }
+
   /// Asks Play for purchases nobody finished and finishes them: called after
   /// login and when the app comes back to the foreground. Paying in another
   /// app (a wallet, a bank) can get this one killed meanwhile, and Play does
@@ -741,7 +773,10 @@ class PurchaseManager {
 
   Future<void> _recoverUnfinished(List<PurchaseDetails> purchases, {required String source}) async {
     for (final p in purchases) {
-      if (!isUnfinished(p)) continue;
+      // What Play's listener sends unasked is never one the relay acknowledged
+      // meanwhile; those only turn up when Play is asked.
+      final acknowledged = !isUnfinished(p);
+      if (acknowledged && (source == 'late' || !await _acknowledgedButNotFinishedHere(p))) continue;
       final token = p.verificationData.serverVerificationData;
       final key = token.isNotEmpty ? token : _buildTxKey(p);
       final now = DateTime.now();
@@ -774,6 +809,7 @@ class PurchaseManager {
       Analytics.instance.capture('purchase_recovered', {
         'source': source,
         'ok': ok,
+        if (acknowledged) 'acknowledged': true,
         if (members != null) 'members': members,
         if (!ok) 'detail': response.detail ?? response.result.name,
       });

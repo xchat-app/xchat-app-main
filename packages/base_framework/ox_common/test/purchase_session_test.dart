@@ -152,6 +152,7 @@ void main() {
         return answer(p);
       };
       PurchaseManager.debugQueryUnfinished = () async => [];
+      PurchaseManager.debugStartedHereNotFinished = (_) async => false;
       await PurchaseManager.instance.initialize();
       listening = PurchaseManager.instance.recovered.listen(recovered.add);
     });
@@ -162,6 +163,7 @@ void main() {
       PurchaseManager.debugRecoversUnfinished = null;
       PurchaseManager.debugRecoverOne = null;
       PurchaseManager.debugQueryUnfinished = null;
+      PurchaseManager.debugStartedHereNotFinished = null;
       confirmed.clear();
       recovered.clear();
       answer = (_) => PurchaseProcessResponse(result: PurchaseProcessResult.success);
@@ -250,6 +252,28 @@ void main() {
       await PurchaseManager.instance.recoverUnfinishedPurchases(force: true);
       expect(confirmed, ['nologin-1', 'nologin-1'], reason: 'the failed try waits 10 min');
       expect(recovered, isEmpty);
+    });
+
+    test('one the relay acknowledged without the app still gets its circle if started here', () async {
+      // The relay acknowledges a purchase nobody finished after two days, so
+      // Play doesn't void it; the buyer opening the app later gets the circle.
+      PurchaseManager.debugStartedHereNotFinished =
+          (p) async => p.verificationData.serverVerificationData == 'relay-acked-1';
+      PurchaseManager.debugQueryUnfinished = () async => [
+            _paid('relay-acked-1', acknowledged: true),
+            _paid('elsewhere-1', acknowledged: true),
+            _paid('acked-pending-1', acknowledged: true, status: PurchaseStatus.pending),
+          ];
+      await PurchaseManager.instance.recoverUnfinishedPurchases(force: true);
+      expect(confirmed, ['relay-acked-1']);
+      expect(recovered.single.productId, _trial);
+    });
+
+    test("an acknowledged one Play's listener sends unasked is left to the restore", () async {
+      PurchaseManager.debugStartedHereNotFinished = (_) async => true;
+      _billing.send([_paid('listener-acked-1', acknowledged: true)]);
+      await _settle();
+      expect(confirmed, isEmpty);
     });
 
     test('a purchase this app already finished is not shown as recovered', () async {

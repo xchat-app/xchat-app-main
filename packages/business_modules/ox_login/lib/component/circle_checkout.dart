@@ -99,6 +99,10 @@ class CircleCheckout {
       final String message;
       if (result.isCanceled) {
         message = result.errorMessage ?? Localized.text('ox_login.purchase_canceled');
+      } else if (playCantSell(result)) {
+        // Play's own words here are developer English ("Product not found.
+        // Please check if the product is configured correctly.").
+        message = Localized.text('ox_login.play_unavailable_title');
       } else if (result.isAlreadyRestored || result.detail == 'itemAlreadyOwned') {
         // itemAlreadyOwned: an earlier purchase of it is unfinished;
         // PurchaseManager finishes it now and this page then goes on.
@@ -135,6 +139,14 @@ class CircleCheckout {
       return false;
     }
   }
+
+  /// Play can't sell to this phone or account: billing isn't usable here,
+  /// or Play has no such product for this account or country.
+  @visibleForTesting
+  static bool playCantSell(PurchaseResult result) =>
+      result.step == PurchaseStep.storeUnavailable ||
+      result.step == PurchaseStep.productNotFound ||
+      result.detail == 'billingUnavailable';
 
   /// After a purchase went through: name the circle, wait for a new
   /// account's profile, and open the circle-ready page.

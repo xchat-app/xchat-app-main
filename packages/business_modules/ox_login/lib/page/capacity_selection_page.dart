@@ -18,6 +18,7 @@ import 'package:ox_localizable/ox_localizable.dart';
 
 import '../component/circle_checkout.dart';
 import '../component/onboarding_step_bar.dart';
+import '../component/play_unavailable_notice.dart';
 import '../controller/onboarding_controller.dart';
 import 'subscribe_page.dart';
 
@@ -57,9 +58,6 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
 
   /// Play has answered the first price query (prices or not).
   bool _pricesChecked = false;
-
-  /// "Try again" asked Play for the prices once more and it hasn't answered.
-  bool _retrying = false;
 
   /// On the chosen size's card, to scroll it into view on a small phone.
   final GlobalKey _selectedCardKey = GlobalKey();
@@ -112,10 +110,13 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         setState(() => _pricesChecked = true);
         _showSelectedCard();
       }
+      final loaded = _tiers.any((t) => _price(t, SubscriptionPeriod.monthly).value != null);
       Analytics.instance.capture('plan_size_viewed', {
         'trial': _trialDays != null,
         'entry': PurchaseEntry.label(onboarding: widget.controller != null),
-        'prices_loaded': _tiers.any((t) => _price(t, SubscriptionPeriod.monthly).value != null),
+        'prices_loaded': loaded,
+        // Why not (see PurchaseManager.lastPricesError).
+        if (!loaded) 'prices_error': PurchaseManager.instance.lastPricesError ?? 'missing',
       });
     });
     _recovered = CircleCheckout.whenRecovered(
@@ -390,7 +391,7 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
     return ListenableBuilder(
       listenable: _offerChanges,
       builder: (_, __) {
-        if (_noPrices || _retrying) return _buildPlayUnavailable();
+        if (_noPrices) return const PlayUnavailableNotice(page: 'plan_size');
         final trialDays = _trialDays;
         final monthlyPrice = _selectedTier == null ? null : _price(_selectedTier!, SubscriptionPeriod.monthly).value;
         // A new account had the invite link on the circle-name page, right
@@ -560,87 +561,6 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
         ],
       ),
     );
-  }
-
-  /// Play has no prices for this phone: say so, and offer the invite, which
-  /// costs nothing. "Try again" asks Play once more.
-  Widget _buildPlayUnavailable() {
-    final accent = ColorToken.xChat.of(context);
-    return Padding(
-      padding: EdgeInsets.only(top: 8.px, bottom: 8.px),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(16.px),
-            decoration: BoxDecoration(
-              color: ColorToken.cardContainer.of(context),
-              borderRadius: BorderRadius.circular(18.px),
-              border: Border.all(color: Colors.orange.withValues(alpha: 0.45)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36.px,
-                  height: 36.px,
-                  decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: Icon(Icons.credit_card_off_rounded, color: Colors.orange.shade800, size: 20.px),
-                ),
-                SizedBox(width: 12.px),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CLText.titleSmall(
-                        Localized.text('ox_login.play_unavailable_title'),
-                        colorToken: ColorToken.onSurface,
-                        isBold: true,
-                        maxLines: null,
-                      ),
-                      SizedBox(height: 4.px),
-                      CLText.bodySmall(
-                        Localized.text('ox_login.play_unavailable_desc'),
-                        colorToken: ColorToken.onSurfaceVariant,
-                        maxLines: null,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 14.px),
-          CLButton.filled(
-            text: Localized.text('ox_login.join_with_invite'),
-            expanded: true,
-            height: 50.px,
-            onTap: () {
-              Analytics.instance.capture('have_invite_tapped', {'from': 'no_play'});
-              OXNavigator.pushPage(
-                context,
-                (context) => const FindPeoplePage(joinCircleMode: true),
-              );
-            },
-          ),
-          CLButton.text(
-            text: _retrying ? Localized.text('ox_usercenter.processing') : Localized.text('ox_login.try_again'),
-            color: accent,
-            expanded: true,
-            onTap: _retrying ? null : _retryPrices,
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _retryPrices() {
-    setState(() => _retrying = true);
-    Analytics.instance.capture('play_prices_retry');
-    PurchaseManager.instance.refreshAllPrices().whenComplete(() {
-      if (mounted) setState(() => _retrying = false);
-    });
   }
 
   Future<void> _startTrial() async {

@@ -492,25 +492,42 @@ class PurchaseManager {
     return offers[idx].basePlanId;
   }
 
+  /// Why the last [refreshPrices] got no prices, as a fixed word for usage
+  /// stats: `unavailable` (Play billing isn't usable on this phone), Play's
+  /// error code (`serviceUnavailable`…), `empty` (Play answered with none of
+  /// the products: not sold to this account or country) or the exception's
+  /// type. Null when it got prices.
+  String? get lastPricesError => _lastPricesError;
+  String? _lastPricesError;
+
   /// Refreshes prices for [productIds] in one query and updates notifiers.
   /// Uses store response list so Android's 2 details per product (monthly/yearly) are both applied.
   Future<void> refreshPrices(Set<String> productIds) async {
     if (productIds.isEmpty) return;
     try {
       final available = await _inAppPurchase.isAvailable();
-      if (!available) return;
+      if (!available) {
+        _lastPricesError = 'unavailable';
+        return;
+      }
       final idsToQuery = productIds
           .map((id) =>
               SubscriptionPlatform.instance.storeProductIdForQuery(id) ?? id)
           .toSet();
       final response = await _inAppPurchase.queryProductDetails(idsToQuery);
-      if (response.error != null) return;
+      if (response.error != null) {
+        _lastPricesError = purchaseStatWord(response.error!.code) ?? 'query_error';
+        return;
+      }
       final idToPrice = <String, String>{};
       final idToRawPrice = <String, double>{};
       await _fillProductPricesFromResponse(
           response.productDetails, idToPrice, idToRawPrice);
+      _lastPricesError = idToPrice.isEmpty ? 'empty' : null;
       SubscriptionProductPrices.instance.updateFromMap(idToPrice, idToRawPrice);
-    } catch (_) {}
+    } catch (e) {
+      _lastPricesError = purchaseStatWord(e.runtimeType.toString()) ?? 'exception';
+    }
   }
 
   /// Refreshes all subscription product prices. Call from page initState for silent refresh (updates all notifiers).

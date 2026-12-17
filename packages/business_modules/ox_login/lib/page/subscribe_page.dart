@@ -19,6 +19,7 @@ import 'package:ox_localizable/ox_localizable.dart';
 
 import '../component/circle_checkout.dart';
 import '../component/onboarding_step_bar.dart';
+import '../component/play_unavailable_notice.dart';
 import '../controller/onboarding_controller.dart';
 import 'circle_name_page.dart';
 
@@ -55,6 +56,15 @@ class _SubscribePageState extends State<SubscribePage> {
   late SubscriptionPeriod _selectedPeriod = widget.initialPeriod;
   bool _isProcessing = false;
   late final StreamSubscription<RecoveredPurchase> _recovered;
+
+  /// Play has answered this page's price query (prices or not), or took too
+  /// long to.
+  bool _pricesChecked = false;
+
+  /// Play has no price for either period: nothing can be bought on this
+  /// phone, so the page offers the invite instead of a buy button that could
+  /// only fail.
+  bool get _noPrices => _pricesChecked && _yearlyPrice.value == null && _monthlyPrice.value == null;
 
   String _productIdFor(SubscriptionPeriod period) => SubscriptionRegistry.instance.productIdFor(
         widget.subscriptionGroupId,
@@ -94,11 +104,21 @@ class _SubscribePageState extends State<SubscribePage> {
   void initState() {
     super.initState();
     // prices_loaded false: Play billing isn't available on this phone or in
-    // this country (Iran, Russia…), so nobody here can pay.
-    PurchaseManager.instance.refreshAllPrices().whenComplete(() {
+    // this country (Iran, China…), so nobody here can pay.
+    var timedOut = false;
+    PurchaseManager.instance
+        .refreshAllPrices()
+        // Play has taken 20 s to answer that it has nothing; the button
+        // shouldn't spin much longer than that.
+        .timeout(const Duration(seconds: 30), onTimeout: () => timedOut = true)
+        .whenComplete(() {
+      if (mounted) setState(() => _pricesChecked = true);
+      final loaded = _yearlyPrice.value != null || _monthlyPrice.value != null;
       Analytics.instance.capture('paywall_viewed', {
         ..._planProps(),
-        'prices_loaded': _yearlyPrice.value != null || _monthlyPrice.value != null,
+        'prices_loaded': loaded,
+        // Why not (see PurchaseManager.lastPricesError).
+        if (!loaded) 'prices_error': timedOut ? 'timeout' : PurchaseManager.instance.lastPricesError ?? 'missing',
       });
     });
     _recovered = CircleCheckout.whenRecovered(
@@ -225,35 +245,44 @@ class _SubscribePageState extends State<SubscribePage> {
       builder: (_, __) {
         final percent = _yearlySavingsPercent;
         final trialDays = _monthlyTrial.value;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _buildPlan(
-                period: SubscriptionPeriod.yearly,
-                label: Localized.text('ox_login.yearly'),
-                price: _yearlyPrice.value,
-                note: Localized.text('ox_login.billed_every_12_months'),
-                tag: percent != null
-                    ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
-                    : Localized.text('ox_login.save_label'),
-              ),
-            ),
-            SizedBox(width: 12.px),
-            Expanded(
-              child: _buildPlan(
-                period: SubscriptionPeriod.monthly,
-                label: Localized.text('ox_login.monthly'),
-                price: _monthlyPrice.value,
-                note: Localized.text('ox_login.billed_every_month'),
-                tag: trialDays != null
-                    ? Localized.text('ox_login.trial_days_free').replaceAll('{days}', '$trialDays')
-                    : null,
-              ),
-            ),
-          ],
-        );
+        // Without prices the periods can't be chosen; dimmed as on the
+        // plan-size page.
+        if (_noPrices) {
+          return Opacity(opacity: 0.5, child: IgnorePointer(child: _buildPlanRow(percent, trialDays)));
+        }
+        return _buildPlanRow(percent, trialDays);
       },
+    );
+  }
+
+  Widget _buildPlanRow(int? percent, int? trialDays) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _buildPlan(
+            period: SubscriptionPeriod.yearly,
+            label: Localized.text('ox_login.yearly'),
+            price: _yearlyPrice.value,
+            note: Localized.text('ox_login.billed_every_12_months'),
+            tag: percent != null
+                ? Localized.text('ox_login.save_percent').replaceAll('{percent}', '$percent')
+                : Localized.text('ox_login.save_label'),
+          ),
+        ),
+        SizedBox(width: 12.px),
+        Expanded(
+          child: _buildPlan(
+            period: SubscriptionPeriod.monthly,
+            label: Localized.text('ox_login.monthly'),
+            price: _monthlyPrice.value,
+            note: Localized.text('ox_login.billed_every_month'),
+            tag: trialDays != null
+                ? Localized.text('ox_login.trial_days_free').replaceAll('{days}', '$trialDays')
+                : null,
+          ),
+        ),
+      ],
     );
   }
 
@@ -290,24 +319,27 @@ class _SubscribePageState extends State<SubscribePage> {
                 SizedBox(height: 4.px),
                 SizedBox(
                   height: 30.px,
-                  child: price == null
-                      ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: SizedBox(
-                            width: 20.px,
-                            height: 20.px,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: ColorToken.xChat.of(context),
-                            ),
-                          ),
-                        )
-                      : CLText.titleLarge(
+                  child: price != null
+                      ? CLText.titleLarge(
                           price,
                           colorToken: ColorToken.onSurface,
                           isBold: true,
                           maxLines: 1,
-                        ),
+                        )
+                      : _noPrices
+                          // Play has none: no spinner promising one.
+                          ? CLText.titleLarge('—', colorToken: ColorToken.onSurfaceVariant)
+                          : Align(
+                              alignment: Alignment.centerLeft,
+                              child: SizedBox(
+                                width: 20.px,
+                                height: 20.px,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: ColorToken.xChat.of(context),
+                                ),
+                              ),
+                            ),
                 ),
                 SizedBox(height: 4.px),
                 CLText.bodySmall(note, colorToken: ColorToken.onSurfaceVariant, maxLines: null),
@@ -367,6 +399,14 @@ class _SubscribePageState extends State<SubscribePage> {
   }
 
   Widget _buildBottom() {
+    return ListenableBuilder(
+      listenable: _offerChanges,
+      builder: (_, __) =>
+          _noPrices ? const PlayUnavailableNotice(page: 'paywall') : _buildPayBlock(),
+    );
+  }
+
+  Widget _buildPayBlock() {
     return Padding(
       padding: EdgeInsets.only(top: 8.px, bottom: 8.px),
       child: Column(
@@ -410,14 +450,18 @@ class _SubscribePageState extends State<SubscribePage> {
               final String label;
               if (_isProcessing) {
                 label = Localized.text('ox_usercenter.processing');
-              } else if (trialDays != null && price != null) {
+              } else if (price == null) {
+                // No price from Play yet: buying now could only fail ("product
+                // not found"), so the button waits for it.
+                label = _pricesChecked ? subscribe : Localized.text('ox_common.loading');
+              } else if (trialDays != null) {
                 label = Localized.text('ox_login.start_free_trial').replaceAll('{days}', '$trialDays');
               } else {
-                label = price == null ? subscribe : '$subscribe · $price$per';
+                label = '$subscribe · $price$per';
               }
               return CLButton.filled(
                 text: label,
-                onTap: _isProcessing ? null : _handlePay,
+                onTap: _isProcessing || price == null ? null : _handlePay,
                 expanded: true,
                 height: 50.px,
               );

@@ -6,6 +6,7 @@ import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_common/utils/took_kit.dart';
 import 'package:ox_localizable/ox_localizable.dart';
 import 'package:ox_common/utils/key_backup_state.dart';
+import 'package:ox_common/analytics/analytics.dart';
 
 class KeysPage extends StatefulWidget {
 
@@ -106,10 +107,12 @@ class _KeysPageState extends State<KeysPage> {
                               title: Localized.text('ox_login.private_key'),
                               subtitleWidget: isLoading 
                                 ? CLText(Localized.text('ox_common.loading'), maxLines: 2)
-                                : CLText(
-                                    isShowPriv ? encodedPrivkey
-                                        : List.filled(encodedPrivkey.length, '*').join(),
-                                    maxLines: 2,
+                                : ReplayMask(
+                                    child: CLText(
+                                      isShowPriv ? encodedPrivkey
+                                          : List.filled(encodedPrivkey.length, '*').join(),
+                                      maxLines: 2,
+                                    ),
                                   ),
                               trailing: isLoading 
                                 ? CLProgressIndicator.circular(size: 16)

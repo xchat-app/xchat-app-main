@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/utils/adapt.dart';
 import 'package:ox_localizable/ox_localizable.dart';
+import 'package:ox_common/analytics/analytics.dart';
 
 /// Full-page form to collect recovery password for Apple-login key derivation.
 /// Placed before Create Your Profile. Returns password via Navigator.pop(context, password).
@@ -63,18 +64,23 @@ class _ApplePasswordPageState extends State<ApplePasswordPage> {
               maxLines: null,
             ),
             SizedBox(height: 24.px),
-            CLTextField(
-              controller: _passwordController,
-              placeholder: Localized.text('ox_login.apple_password_placeholder'),
-              obscureText: _obscurePassword,
-              onChanged: (_) => setState(() => _errorText = null),
+            // Masked in session replay even when shown in clear.
+            ReplayMask(
+              child: CLTextField(
+                controller: _passwordController,
+                placeholder: Localized.text('ox_login.apple_password_placeholder'),
+                obscureText: _obscurePassword,
+                onChanged: (_) => setState(() => _errorText = null),
+              ),
             ),
             SizedBox(height: 16.px),
-            CLTextField(
-              controller: _confirmController,
-              placeholder: Localized.text('ox_login.apple_password_confirm_placeholder'),
-              obscureText: _obscureConfirm,
-              onChanged: (_) => setState(() => _errorText = null),
+            ReplayMask(
+              child: CLTextField(
+                controller: _confirmController,
+                placeholder: Localized.text('ox_login.apple_password_confirm_placeholder'),
+                obscureText: _obscureConfirm,
+                onChanged: (_) => setState(() => _errorText = null),
+              ),
             ),
             if (_errorText != null) ...[
               SizedBox(height: 12.px),

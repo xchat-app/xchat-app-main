@@ -14,6 +14,7 @@ import 'package:ox_cache_manager/ox_cache_manager.dart';
 import 'package:chatcore/chat-core.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ox_chat/utils/chat_session_utils.dart';
+import 'package:ox_common/analytics/analytics.dart';
 
 /// Welcome onboarding dialog shown after registration or first login
 class WelcomeOnboardingDialog extends StatefulWidget {
@@ -526,9 +527,11 @@ class _WelcomeOnboardingDialogState extends State<WelcomeOnboardingDialog> {
                           });
                         },
                         child: _isPrivateKeyRevealed
-                            ? CLText.bodySmall(
-                                _privateKey ?? '',
-                                maxLines: null,
+                            ? ReplayMask(
+                                child: CLText.bodySmall(
+                                  _privateKey ?? '',
+                                  maxLines: null,
+                                ),
                               )
                             : Row(
                                 children: [

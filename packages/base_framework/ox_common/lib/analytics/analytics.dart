@@ -3,14 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:ox_cache_manager/ox_cache_manager.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
 
 import '../store_shots/store_shots_flag.dart';
 
-/// Anonymous usage stats, sent to PostHog.
+/// Usage stats and session replay, sent to PostHog.
 ///
-/// It records which steps people reach — onboarding, the paywall and what
+/// Events record which steps people reach — onboarding, the paywall and what
 /// happened at Play's purchase sheet, invites, the first message, calls — so
 /// we can see where people give up. Each event carries only:
 /// - PostHog's random id for this install (no `identify()`, no person
@@ -20,14 +21,23 @@ import '../store_shots/store_shots_flag.dart';
 ///   paid_member, paid_owner; see [circleKindOf]), never which one;
 /// - the small properties named at each call site (plan size, a reason code).
 ///
-/// Never: message content, names, keys or npubs, circle or relay addresses,
-/// invite links or codes, contacts, anything typed. No session replay, no
-/// screen or tap autocapture, no feature flags or surveys.
+/// Session replay records every session (sample rate 1) as screenshots of the
+/// app's own screens, with taps. Text and images are masked everywhere —
+/// chats, contacts, the name and circle-name steps keep only their layout and
+/// taps — except on the welcome, plan-size and paywall pages (all but the
+/// circle's name), which hold nothing the user typed: they are wrapped in
+/// [ReplayUnmask] and recorded as they are (that is where people give up). Password fields stay masked
+/// even there (the SDK does that itself); private keys are wrapped in
+/// [ReplayMask] and their pages are never unmasked. Paused during calls
+/// ([setInCall]). Play's purchase sheet is another app and never recorded.
+/// The widget tree must sit under [AnalyticsReplayRoot].
+///
+/// No feature flags, surveys or event autocapture.
 ///
 /// Off when the build has no `POSTHOG_API_KEY` (forks, local builds), when
 /// the user turns "Share anonymous usage data" off, while Tor is on (these
 /// requests would bypass it), in Play screenshot mode, and on Firebase Test
-/// Lab devices (Play's pre-launch robots).
+/// Lab devices (Play's pre-launch robots). Replay follows the same switch.
 class Analytics {
   Analytics._();
 
@@ -57,7 +67,12 @@ class Analytics {
   /// The user's choice; on unless they turned it off.
   final ValueNotifier<bool> enabled$ = ValueNotifier<bool>(true);
 
+  /// True once PostHog is set up with replay on; [AnalyticsReplayRoot] mounts
+  /// the recorder then (it must be mounted after setup).
+  final ValueNotifier<bool> replayReady$ = ValueNotifier<bool>(false);
+
   bool _torOn = false;
+  bool _inCall = false;
   bool _ready = false;
   String? _circleKind;
   final List<_Pending> _pending = [];
@@ -84,16 +99,26 @@ class Analytics {
         ..preloadFeatureFlags = false
         ..sendFeatureFlagEvent = false
         ..surveys = false
-        ..sessionReplay = false
+        ..sessionReplay = true
+        ..sessionReplayConfig = (PostHogSessionReplayConfig()
+          // Masked unless a page is wrapped in ReplayUnmask: a page added
+          // later never shows someone's chats by accident.
+          ..maskAllTexts = true
+          ..maskAllImages = true
+          ..captureTouches = true
+          ..sampleRate = 1.0)
         ..personProfiles = PostHogPersonProfiles.never
         ..optOut = !_active
         ..debug = kDebugMode;
       await Posthog().setup(config);
+      replayReady$.value = true;
       // Not 'build': posthog-android reserves that key and drops it silently.
       await Posthog().register('xchat_build', kReleaseMode ? 'release' : 'debug');
       // Before first_run / app_opened, so those carry it too.
       if (_circleKind != null) await Posthog().register('circle', _circleKind!);
       _ready = true;
+      // A call that started while this was setting up.
+      if (_inCall) await _applyReplay();
 
       await _registerInstallSource();
       await _firstRunAndDailyOpen(cache, hasAccount: hasAccount);
@@ -163,6 +188,15 @@ class Analytics {
     await _apply();
   }
 
+  /// A call started or every call ended. Replay pauses for the call: the
+  /// video is a texture the recorder blacks out anyway, and a screenshot a
+  /// second must not cost a call frames.
+  Future<void> setInCall(bool value) async {
+    if (value == _inCall) return;
+    _inCall = value;
+    await _applyReplay();
+  }
+
   Future<void> _apply() async {
     if (!_ready) return;
     try {
@@ -170,6 +204,21 @@ class Analytics {
         await Posthog().optIn();
       } else {
         await Posthog().optOut();
+      }
+    } catch (_) {}
+    await _applyReplay();
+  }
+
+  /// Opting in restarts replay only if opting out stopped it; an app started
+  /// with stats off, or a call, needs it started here. Opting out stops it.
+  Future<void> _applyReplay() async {
+    if (!_ready || !_active) return;
+    try {
+      final recording = await Posthog().isSessionReplayActive();
+      if (_inCall && recording) {
+        await Posthog().stopSessionRecording();
+      } else if (!_inCall && !recording) {
+        await Posthog().startSessionRecording();
       }
     } catch (_) {}
   }
@@ -238,6 +287,59 @@ class Analytics {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${now.year}-${two(now.month)}-${two(now.day)}';
   }
+}
+
+/// Puts PostHog's replay recorder around the app once [Analytics] has set
+/// PostHog up (mounted earlier, it never starts). Wrap the root widget.
+/// The app keeps its state when the recorder goes in: [child] is moved, not
+/// rebuilt.
+class AnalyticsReplayRoot extends StatefulWidget {
+  const AnalyticsReplayRoot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<AnalyticsReplayRoot> createState() => _AnalyticsReplayRootState();
+}
+
+class _AnalyticsReplayRootState extends State<AnalyticsReplayRoot> {
+  final GlobalKey _childKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: Analytics.instance.replayReady$,
+      builder: (context, ready, _) {
+        final child = KeyedSubtree(key: _childKey, child: widget.child);
+        return ready ? PostHogWidget(child: child) : child;
+      },
+    );
+  }
+}
+
+/// Shows [child] in session replay as it is; everything else has its text and
+/// images masked. Only for pages with nothing the user typed or received
+/// (welcome, plan size, paywall). Never wrap a page with messages, names,
+/// contacts, keys or invite links: this also overrides a [ReplayMask] inside
+/// it (password fields stay masked).
+class ReplayUnmask extends StatelessWidget {
+  const ReplayUnmask({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PostHogUnmaskWidget(child: child);
+}
+
+/// Blacks [child] out in session replay. For private keys and anything else
+/// replay must never show; password fields are masked without it.
+class ReplayMask extends StatelessWidget {
+  const ReplayMask({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PostHogMaskWidget(child: child);
 }
 
 class _Pending {

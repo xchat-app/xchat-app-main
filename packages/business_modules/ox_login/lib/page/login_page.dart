@@ -35,7 +35,11 @@ class _LoginPageState extends State<LoginPage> {
   static const Color _background = Color(0xFF060808);
 
   @override
-  Widget build(BuildContext context) {
+  // Nothing the user typed here: recorded in session replay as it is,
+  // unlike the rest of the app (see Analytics).
+  Widget build(BuildContext context) => ReplayUnmask(child: _page(context));
+
+  Widget _page(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: CLScaffold(

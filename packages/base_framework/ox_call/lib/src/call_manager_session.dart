@@ -7,10 +7,12 @@ extension CallManagerSession on CallManager {
 
   void _addSession(String sessionId, CallSession session) {
     _activeSessions[sessionId] = session;
+    Analytics.instance.setInCall(true);
   }
 
   void _removeSession(String sessionId) {
     _activeSessions.remove(sessionId);
+    if (_activeSessions.isEmpty) Analytics.instance.setInCall(false);
   }
 
   bool _hasActiveSessions() {

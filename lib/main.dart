@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:ox_common/analytics/analytics.dart';
 import 'package:ox_common/component.dart';
 import 'package:ox_common/login/login_manager.dart';
 import 'package:ox_common/login/account_path_manager.dart';
@@ -37,7 +38,8 @@ void main() async {
   runZonedGuarded(() async {
     await AppInitializer.shared.initialize();
     runApp(
-      MainApp(window.defaultRouteName),
+      // Session replay goes in here once usage stats are set up.
+      AnalyticsReplayRoot(child: MainApp(window.defaultRouteName)),
     );
   }, (error, stackTrace) async {
     try {

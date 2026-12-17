@@ -136,7 +136,11 @@ class _CapacitySelectionPageState extends State<CapacitySelectionPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Nothing the user typed here: recorded in session replay as it is,
+  // unlike the rest of the app (see Analytics).
+  Widget build(BuildContext context) => ReplayUnmask(child: _page(context));
+
+  Widget _page(BuildContext context) {
     // No leaving while a payment is being verified: Play has taken it, and
     // leaving here used to report the trial as canceled.
     return ValueListenableBuilder<bool>(

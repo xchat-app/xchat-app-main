@@ -21,6 +21,7 @@ import '../component/signer_login.dart';
 import '../controller/onboarding_controller.dart';
 import 'circle_selection_page.dart';
 import 'nostr_introduction_page.dart';
+import 'package:ox_common/analytics/analytics.dart';
 
 class AccountKeyLoginPage extends StatefulWidget {
   @override
@@ -112,18 +113,21 @@ class _AccountKeyLoginPageState extends State<AccountKeyLoginPage> with LoginMan
         ),
         SizedBox(height: 16.px),
         
-        // Input field with improved placeholder
-        CLTextField(
-          controller: _accountKeyEditingController,
-          placeholder: Localized.text('ox_login.account_key_placeholder'),
-          maxLines: null,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) {
-            _checkAccountKey();
-            if (_accountKeyInput.isNotEmpty && !_isLoggingIn) {
-              _loginButtonOnTap();
-            }
-          },
+        // Input field with improved placeholder. A private key or a bunker
+        // URL (it carries a secret): never shown in session replay.
+        ReplayMask(
+          child: CLTextField(
+            controller: _accountKeyEditingController,
+            placeholder: Localized.text('ox_login.account_key_placeholder'),
+            maxLines: null,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              _checkAccountKey();
+              if (_accountKeyInput.isNotEmpty && !_isLoggingIn) {
+                _loginButtonOnTap();
+              }
+            },
+          ),
         ),
         
         SizedBox(height: 12.px),

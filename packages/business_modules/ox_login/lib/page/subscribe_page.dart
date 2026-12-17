@@ -134,11 +134,13 @@ class _SubscribePageState extends State<SubscribePage> {
       child: CLScaffold(
         appBar: CLAppBar(),
         body: _buildBody(),
-        bottomWidget: _buildBottom(),
+        bottomWidget: ReplayUnmask(child: _buildBottom()),
       ),
     );
   }
 
+  // Session replay shows this page as it is, except the circle's name, which
+  // the user typed (see Analytics).
   Widget _buildBody() {
     return SingleChildScrollView(
       padding: EdgeInsets.only(
@@ -150,23 +152,27 @@ class _SubscribePageState extends State<SubscribePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OnboardingStepBar(
-            current: OnboardingStep.subscribe,
-            includesProfile: widget.controller != null,
-            includesSubscribe: true,
+          ReplayUnmask(
+            child: OnboardingStepBar(
+              current: OnboardingStep.subscribe,
+              includesProfile: widget.controller != null,
+              includesSubscribe: true,
+            ),
           ),
           SizedBox(height: 28.px),
-          CLText.titleLarge(
-            Localized.text('ox_login.start_your_circle'),
-            colorToken: ColorToken.onSurface,
-            isBold: true,
+          ReplayUnmask(
+            child: CLText.titleLarge(
+              Localized.text('ox_login.start_your_circle'),
+              colorToken: ColorToken.onSurface,
+              isBold: true,
+            ),
           ),
           SizedBox(height: 18.px),
           _buildCircleSummary(),
           SizedBox(height: 16.px),
-          _buildPlans(),
+          ReplayUnmask(child: _buildPlans()),
           SizedBox(height: 24.px),
-          _buildIncluded(),
+          ReplayUnmask(child: _buildIncluded()),
         ],
       ),
     );
